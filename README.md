@@ -14,6 +14,8 @@ Appli de budget simple, installable sur téléphone (et PC) comme une vraie appl
   - Les budgets valent pour **tous les mois** ou pour **un seul mois** (ex. pellets à 0 € en juillet).
   - **Prévision des mois à venir** : en allant sur un mois futur (‹ ›), on voit les rentrées prévues, les dépenses « Chaque mois », les budgets, ce qu’il restera et l’argent prévu sur les comptes à la fin du mois.
 - **Chaque mois** : salaire, loyer, abonnements… notés une fois, ajoutés tout seuls le jour venu.
+  - Montant à **0 €** possible (ligne gardée, rien n'est compté).
+  - En touchant une ligne grise d'un mois dans « Mes dépenses », on change le montant **pour ce mois-là seulement** (ex. pellets à 0 € en juillet) ou pour tous les mois.
 - **Réglages** : prénom, thème clair/sombre, taille du texte, comptes, catégories, sauvegarde dans un fichier et reprise de sauvegarde.
 
 ## Sauvegarde
