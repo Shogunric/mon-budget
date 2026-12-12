@@ -1,0 +1,17 @@
+# Mon budget
+
+Appli de budget simple, installable sur téléphone (et PC) comme une vraie appli.
+
+- **Pas de compte, pas de mot de passe, pas de code A2F** : on l’ouvre directement.
+- **Tout reste sur l’appareil** (stockage du navigateur). Rien n’est envoyé sur internet, il n’y a aucune synchronisation : personne d’autre ne peut voir les chiffres. C’est le code de verrouillage du téléphone qui protège l’appli.
+- Fonctionne sans internet une fois ouverte une première fois.
+
+## Ce qu’elle fait
+- **Accueil** : argent sur les comptes aujourd’hui, ce qui est rentré et sorti ce mois-ci, le budget du mois, ce qui est encore prévu d’ici la fin du mois.
+- **Mes dépenses** : toutes les opérations, mois par mois, avec recherche.
+- **Budget du mois** : un montant maximum par catégorie (courses, sorties…), barre de progression, « reste » ou « dépassé de ».
+- **Chaque mois** : salaire, loyer, abonnements… notés une fois, ajoutés tout seuls le jour venu.
+- **Réglages** : prénom, thème clair/sombre, taille du texte, comptes, catégories, sauvegarde dans un fichier et reprise de sauvegarde.
+
+## Sauvegarde
+Les chiffres n’existent que sur l’appareil. Réglages → **Télécharger une sauvegarde** une fois par mois, et garder le fichier en lieu sûr. Le fichier n’a pas de mot de passe : ne pas le partager.
