@@ -1,7 +1,7 @@
 {
   "name": "Mon budget",
   "short_name": "Budget",
-  "description": "Budget simple : dépenses, budget du mois, ce qu'il reste. Tout reste sur l'appareil.",
+  "description": "Comptes et budget sans mot de passe : tout reste sur l'appareil.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

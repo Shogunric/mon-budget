@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-ui-key="mb-ui">
+<html lang="fr" data-ui-key="mb-ui" data-mode="libre">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -14,211 +14,368 @@
 <link rel="stylesheet" href="base.css">
 <script src="ui.js"></script>
 <style>
-/* Mon budget — pages de l'appli (la base est dans base.css) */
+/* Mes comptes — pages propres à l'appli (la base commune est dans base.css) */
+/* accueil */
 .hello{margin-bottom:1.1rem}
 .eyebrow{margin:0 0 .15rem;color:var(--mute);font-weight:500;font-size:1.02rem}
 .hero{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:clamp(1.1rem,2.5vw,1.75rem);box-shadow:var(--shadow);display:grid;gap:1.1rem}
+.hhead{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
 .lbl{color:var(--mute);font-weight:500}
 .big{font-weight:700;font-size:clamp(2.3rem,1.5rem + 3vw,3.5rem);line-height:1;letter-spacing:-.035em;margin:.4rem 0 .45rem;white-space:nowrap}
+.big.md{font-size:clamp(1.9rem,1.4rem + 2vw,2.6rem);margin:.3rem 0 .4rem}
 .sub{margin:0;color:var(--mute)}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .kpi{border-radius:18px;padding:.8rem .9rem .75rem;display:grid;gap:.05rem;align-content:start;background:var(--soft)}
 .kpi.t-brand{background:var(--brand-soft)}.kpi.t-neg{background:var(--neg-soft)}.kpi.t-pos{background:var(--pos-soft)}.kpi.t-acc{background:var(--acc-soft)}
 .kico{font-size:1.15rem;line-height:1;margin-bottom:.35rem}
 .kpi .kl{font-size:.88rem;color:var(--mute-t);font-weight:500}
 .kpi b{font-size:clamp(1.15rem,1rem + .55vw,1.45rem);white-space:nowrap;letter-spacing:-.01em}
 .kpi small{font-size:.82rem;color:var(--mute-t);min-height:1.2em;line-height:1.35}
+.fig{position:relative;min-height:18rem}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin:0;font-size:.88rem;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:.45rem}
+.legend i{display:inline-block;width:1.6rem;height:0;border-top:3px solid var(--brand);border-radius:2px}
+.legend i.f{border-top-style:dotted}
+.area.f{fill:var(--brand);fill-opacity:.07}
+.line{fill:none;stroke:var(--brand);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.line.f{stroke-dasharray:1 8;stroke-width:3.5}
+.gl{stroke:var(--line);stroke-width:1}
+.zl{stroke:var(--neg-fill);stroke-width:1.5;stroke-dasharray:5 5}
+.tl{stroke:var(--mute);stroke-opacity:.45;stroke-dasharray:3 4}
+.tk{font-size:.78rem;fill:var(--mute)}
+.tk.b{font-weight:700;fill:var(--ink)}
+.tk.z{fill:var(--neg)}
+.lv{font-weight:700;font-size:.95rem;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+.lv.f{font-weight:500;font-size:.85rem}
+.halo{fill:var(--brand);fill-opacity:.18}
+.dot{fill:var(--brand);stroke:var(--panel);stroke-width:3}
+.dot.f{fill:var(--panel);stroke:var(--brand);stroke-width:2.5}
+.tipr{fill:var(--ink)}.tipt{fill:var(--bg);font-size:.85rem;font-weight:500}.tipt.b{font-weight:700;font-size:1rem}
+.tipl{stroke:var(--ink);stroke-opacity:.3}.tipc{fill:var(--brand);stroke:var(--panel);stroke-width:2.5}
 .row{display:flex;justify-content:space-between;align-items:center;gap:.75rem;width:100%;padding:.55rem .5rem;border:0;border-radius:16px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:3.6rem}
 .row+.row{margin-top:.1rem}
 .row:hover{background:var(--soft)}
 .row .rl{display:flex;align-items:center;gap:.8rem}
 .row b{font-weight:500}
 .row small{display:block;color:var(--mute);font-size:.86rem}
-.row .r{text-align:right;flex:none}
-.bar{display:grid;grid-template-columns:minmax(6.5rem,11rem) minmax(4rem,1fr) minmax(6rem,10rem);gap:.75rem;align-items:center;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:.45rem;border-radius:14px}
+.row .r{text-align:right}
+.bars{display:grid;gap:.35rem}
+.bar{display:grid;grid-template-columns:minmax(7.5rem,13rem) minmax(0,1fr) minmax(5.5rem,auto);gap:.75rem;align-items:center;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:.4rem;border-radius:14px}
 button.bar{cursor:pointer}button.bar:hover{background:var(--soft)}
 .bar .bl{display:flex;align-items:center;gap:.6rem}
 .bar .bl .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt{height:.7rem;background:var(--soft);border-radius:99px;overflow:hidden;display:flex}
-.bt i{display:block;height:100%;background:var(--brand);border-radius:99px}
-.bt i.over{background:var(--neg-fill)}.bt i.warn{background:var(--acc-fill)}.bt i.nob{background:var(--field);opacity:.45}
-.bt i+i{border-radius:0 99px 99px 0}.bt i:has(+i){border-radius:99px 0 0 99px}
-.bt i.pl,.legend .lg{background:repeating-linear-gradient(135deg,var(--acc-fill) 0 4px,color-mix(in srgb,var(--acc-fill) 40%,transparent) 4px 8px)}
-.bt i.pl.po{background:repeating-linear-gradient(135deg,var(--neg-fill) 0 4px,color-mix(in srgb,var(--neg-fill) 40%,transparent) 4px 8px)}
-.legend{display:flex;align-items:center;gap:.5rem;margin:.7rem 0 0;font-size:.86rem;color:var(--mute)}
-.legend .lg{display:inline-block;width:1.6rem;height:.7rem;border-radius:99px;flex:none}
-.proj{display:grid;gap:.1rem;margin-top:.9rem;background:var(--brand-soft)}
-.proj b{font-size:1.5rem}.proj small{color:var(--mute-t);font-size:.85rem}
+.bt i{display:block;height:100%;background:var(--neg-fill);border-radius:99px}
+.bt i+i{border-radius:0 99px 99px 0}
+.bt i:has(+i){border-radius:99px 0 0 99px}
+.bt i.p{background:var(--pos-fill)}.bt i.b{background:var(--acc-fill)}.bt i.g{background:var(--brand)}
 .bv{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;font-weight:700}
-.bv small{display:block;font-weight:400;color:var(--mute);font-size:.82rem;white-space:normal;line-height:1.35}
-.bv small.neg{color:var(--neg);font-weight:700}
 .eq{display:grid;margin-top:.9rem;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:.3rem .9rem}
 .eq div{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.55rem 0;border-top:1px solid var(--line)}
 .eq div:first-child{border-top:0}
 .eq .tot{border-top:2px solid var(--ink);font-weight:700}
 .eq small{color:var(--mute);font-size:.82rem;display:block}
 .eq b{flex:none;text-align:right}
-.mnav{display:flex;align-items:center;gap:.4rem;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.25rem;width:max-content;max-width:100%}
-.mnav b{min-width:9.5rem;text-align:center;text-transform:capitalize}
-.search{position:relative;display:block;margin:.9rem 0 .4rem}
+.row .r{flex:none}
+/* opérations */
+.toolbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr);gap:.6rem;margin:1.1rem 0 .8rem}
+.fsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.search{position:relative;display:block}
 .search .i{position:absolute;left:.95rem;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none;width:1.2rem;height:1.2rem}
 .search input{padding-left:2.7rem;border-radius:999px}
-.totals{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.6rem 0 .9rem}
+.fsel select{border-radius:999px}
+.totals{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.2rem 0 .9rem}
 .totals>span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.3rem .85rem;font-size:.9rem;color:var(--mute)}
+.totals b:not(.pos):not(.neg){color:var(--ink)}
 .olist{list-style:none;margin:0;padding:0;display:grid}
 .oday{font-size:.8rem;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;padding:1rem .5rem .3rem}
 .oday:first-child{padding-top:.1rem}
-.omain{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.8rem;align-items:center;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:.55rem .5rem;border-radius:16px;cursor:pointer;min-height:3.6rem}
-.omain:hover{background:var(--soft)}
+.orow{display:flex;align-items:center;gap:.15rem;border-radius:16px}
+.orow:hover{background:var(--soft)}
+.omain{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.8rem;align-items:center;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:.55rem .5rem;border-radius:16px;cursor:pointer;min-height:3.6rem}
 .otx b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .otx small{display:block;color:var(--mute);font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.omain.plan .otx b,.omain.plan .num{color:var(--mute-t);font-weight:500}
-.omain.plan .bub{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);filter:grayscale(1)}
+.otx .note{font-style:italic}
+.chip{display:inline-flex;align-items:center;gap:.25rem;padding:.05rem .55rem;border-radius:99px;background:var(--soft);font-size:.8rem;white-space:nowrap;font-weight:500;color:var(--ink);vertical-align:1px}
+.chip.rec{background:var(--acc-soft);color:var(--acc)}
+.chip.plan{background:var(--pos-soft);color:var(--pos)}
 .chip.gr,.totals .gr{background:var(--soft);color:var(--mute-t)}
-.chip{display:inline-flex;align-items:center;gap:.25rem;padding:.05rem .55rem;border-radius:99px;background:var(--acc-soft);color:var(--acc);font-size:.78rem;white-space:nowrap;font-weight:500;vertical-align:1px}
-.frow2{display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;gap:.6rem;align-items:center;padding:.35rem 0;border-top:1px solid var(--line)}
-.frow2:first-child{border-top:0}
-.frow2 label{display:flex;align-items:center;gap:.6rem;font-weight:500}
-.frow2 input{text-align:right}
-.rrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.35rem .8rem;align-items:center;padding:.7rem .3rem;border-top:1px solid var(--line);border-radius:12px;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.rrow:hover{background:var(--soft)}
-.rrow:first-child{border-top:0}
-.rrow.off{opacity:.55}
+.orow.plan .otx b,.orow.plan .num{color:var(--mute-t);font-weight:500}
+.orow.plan .bub{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);filter:grayscale(1)}
+.accsel{display:flex;gap:.4rem;overflow-x:auto;scrollbar-width:none;padding:.1rem}
+.accsel:empty{display:none}
+.accsel button{flex:none;min-height:2.5rem;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-family:inherit;font-size:.88rem;font-weight:500;padding:0 .95rem;cursor:pointer;white-space:nowrap}
+.accsel button:hover{background:var(--soft)}
+.accsel .on,.accsel .on:hover{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:700}
+.btnrow{width:100%;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:12px;padding-inline:.25rem}
+.btnrow:first-child{border-top:0}
+.btnrow:hover{background:var(--soft)}
+.uprow .otx b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small.warn{font-weight:700}
+.row small.neg{color:var(--neg)}
+.row small b{font-weight:700}
+.fctop{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.6rem;align-items:center;background:var(--brand-soft);border-radius:18px;padding:.9rem 1rem}
+.fctop>div{display:grid;gap:.1rem}.fctop>div:last-child{text-align:right}
+.fctop b{font-size:1.35rem}
+.fcarrow{font-size:1.4rem;color:var(--brand-ink)}
+.bt i.pl,.meter i.pl{background:repeating-linear-gradient(135deg,var(--acc-fill) 0 4px,color-mix(in srgb,var(--acc-fill) 40%,transparent) 4px 8px);border-radius:0}
+.loadmore{margin-top:.9rem}
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;font-size:.85rem;color:var(--mute);font-weight:500;padding:.5rem;border-bottom:1.5px solid var(--line)}
+.tbl td{padding:.6rem .5rem;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl .r{text-align:right}.tbl .nw{white-space:nowrap}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:.5rem;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:.75rem;border:0;padding:.2rem 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);font-size:.82rem;text-align:left}.stack td:empty{display:none}}
+/* récurrentes */
+.rgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1.25rem;align-items:start}
+.rrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:.35rem .8rem;align-items:center;padding:.75rem 0;border-top:1px solid var(--line)}
+.gh+.rrow{border-top:0}
+.rrow .nm{font-weight:700}
 .rrow small{display:block;color:var(--mute);font-size:.86rem}
-.gh{font-size:.8rem;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:1.2rem 0 .3rem}
+.rrow .prog{grid-column:2/-1}
+.rrow .prog small{margin-top:.3rem}
+.rrow.off{opacity:.55}
+.act{white-space:nowrap;text-align:right}
+.gh{font-size:.8rem;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:1.3rem 0 .3rem}
 .gh:first-child{margin-top:0}
-.emo{display:flex;flex-wrap:wrap;gap:.3rem}
-.emo label{display:flex}.emo input{position:absolute;opacity:0;width:1px;height:1px}
-.emo span{width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:12px;font-size:1.3rem;cursor:pointer;background:var(--soft)}
-.emo input:checked+span{background:var(--brand-soft);box-shadow:inset 0 0 0 2px var(--brand)}
-.emo input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
-.privacy{display:flex;gap:.6rem;align-items:flex-start}
-.wgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.25rem;align-items:start}
-@media(max-width:900px){.wgrid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpis .kpi:last-child{grid-column:1/-1}.bar{grid-template-columns:minmax(0,1fr) auto}.bar .bt{grid-column:1/-1;order:3}.bv{max-width:10.5rem}}
+.uprow{display:grid;grid-template-columns:3rem minmax(0,1fr) auto;gap:.8rem;align-items:center;padding:.5rem 0;border-top:1px solid var(--line)}
+.uprow:first-child{border-top:0}
+.uprow small{display:block;color:var(--mute);font-size:.86rem}
+.dbadge{display:grid;place-items:center;align-content:center;width:3rem;height:3.1rem;border-radius:14px;background:var(--soft);line-height:1.05}
+.dbadge b{font-size:1.1rem}.dbadge small{font-size:.72rem;color:var(--mute)}
+/* budget */
+.mnav{display:flex;align-items:center;gap:.3rem;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.2rem}
+.mnav b{font-size:1.02rem;min-width:9em;text-align:center}
+.meter{height:1rem;border-radius:99px;background:var(--soft);overflow:hidden;display:flex;margin:.9rem 0 .6rem}
+.meter i{display:block;height:100%}
+.brow{display:grid;grid-template-columns:minmax(9rem,14rem) minmax(0,1fr) 8.5rem 7rem;gap:.75rem;align-items:center;padding:.5rem 0;border-top:1px solid var(--line)}
+.brow:first-child{border-top:0}
+.brow .nm{display:flex;align-items:center;gap:.6rem;border:0;background:none;color:inherit;font:inherit;font-weight:500;text-align:left;padding:.2rem 0;cursor:pointer;min-height:2.75rem}
+.brow .nm:hover .t{text-decoration:underline;text-underline-offset:3px}
+.brow input{min-height:2.75rem;text-align:right;border-radius:12px}
+.brow .bv{border:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:.2rem 0;border-radius:8px}
+.brow .bv small{display:block;font-weight:400;font-size:.8rem;color:var(--mute)}
+.mhead{display:flex;justify-content:space-between;gap:.6rem;width:100%;border:0;background:none;color:inherit;font:inherit;padding:.25rem .4rem;cursor:pointer;border-radius:10px;margin-top:.4rem}
+.mhead:hover{background:var(--soft)}
+/* importer + réglages */
+.drop{border:2px dashed var(--field);display:grid;gap:.75rem;justify-items:start;align-content:center;min-height:13rem;box-shadow:none;background:var(--panel2)}
+.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.8rem 1rem;margin-bottom:1rem}
+.map .chk{grid-column:1/-1}
+.radd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:.5rem;margin:.8rem 0}
+.rules{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.9rem;max-height:16rem;overflow:auto;padding:.1rem}
+.rule{display:inline-flex;align-items:center;gap:.25rem;padding:.1rem .1rem .1rem .8rem;border-radius:99px;background:var(--soft);font-size:.88rem}
+.rule .ib{min-width:2.25rem;height:2.25rem}
+.uigrid{display:grid;gap:1rem;margin-top:.9rem}
+.syncst{font-size:.85rem;color:var(--brand-ink);padding:0 .4rem;font-weight:500}
+.side .syncst::before{content:"🔄 "}
+.syncst.warn{color:var(--neg)}
+dd.syncst{padding:0}
+.qrbig{width:min(18rem,100%)}
+.ghhelp{margin:.2rem 0}
+.uigrid .lab{font-weight:500;font-size:.95rem;margin:0 0 .35rem}
+.repbox{border:1.5px dashed var(--field);border-radius:16px;padding:.9rem;display:grid;gap:.9rem}
+.mnote{margin:0;border-radius:16px}
+@media(max-width:1100px){.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.rgrid{grid-template-columns:minmax(0,1fr)}.toolbar{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.fig{min-height:15rem}.fsel{display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:.1rem}.fsel select{flex:none;width:auto;max-width:13rem;min-width:9.5rem}}
+@media(max-width:640px){.brow{grid-template-columns:minmax(0,1fr) 6.5rem}.brow .bt{grid-column:1/-1;order:3}.brow .bv{grid-column:1/-1;order:4;text-align:left}.ph .btn.hidem{display:none}}
+@media(max-width:520px){.radd{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,1fr) auto}.bar .bt{grid-column:1/-1;order:3}}
+.totals>span{white-space:nowrap}
+@media(max-width:600px){.orow .ib{display:none}.totals{gap:.3rem}.totals>span{font-size:.82rem;padding:.2rem .65rem}}
+@media(max-width:360px){.kpis,.kpis.k4{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){:root[data-size=xl] .kpis.k4{grid-template-columns:minmax(0,1fr)}}
+.crgrid{display:grid;gap:1.25rem;margin-top:1.25rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,25rem),1fr));align-items:start}
+.crhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.8rem;align-items:center}
+.crname b{display:block;font-size:1.08rem;overflow-wrap:break-word}
+.crname small{display:block;color:var(--mute);font-size:.86rem}
+.crm{text-align:right;font-weight:700;font-size:1.1rem;white-space:nowrap}
+.crm small{display:block;font-weight:400;color:var(--mute);font-size:.8rem}
+.crbar{height:.9rem;margin-top:1.1rem;background:var(--soft);border-radius:99px;overflow:hidden}
+.crbar i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.crpct{margin:.45rem 0 0;font-size:.92rem;color:var(--mute-t)}
+.crcard .eq span{min-width:0}
+@media(max-width:560px){.crhead{grid-template-columns:auto minmax(0,1fr)}.crm{grid-column:2;text-align:left;display:flex;gap:.4rem;align-items:baseline;flex-wrap:wrap}.crm small{display:inline}}
+/* « Mon budget » (mode libre) : pas de mot de passe, pas de verrouillage, pas de synchro */
+html:not([data-mode=libre]) .onlylibre{display:none!important}
+html[data-mode=libre] .nolibre,html[data-mode=libre] [data-act=lock],html[data-mode=libre] [data-act=destroy]{display:none!important}
+.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.proj{display:grid;gap:.1rem;margin-top:.9rem;background:var(--brand-soft)}.proj b{font-size:1.5rem}
+.bscope{margin-bottom:.6rem}
+@media(max-width:640px){.kpis.k3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpis.k3 .kpi:last-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
 
-<div id="gate" class="gate" hidden>
+<div id="gate" class="gate">
   <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <circle class="gsun" cx="905" cy="150" r="74"/>
     <path class="gh1" d="M0 250 C170 175 360 225 560 190 S920 120 1200 175 V420 H0Z"/>
     <path class="gh2" d="M0 310 C190 255 380 300 580 268 S930 225 1200 270 V420 H0Z"/>
     <path class="gleaf" d="M250 300 c-6-34 10-58 34-72 c4 30-8 56-34 72z M286 304 c10-26 32-40 58-40 c-12 24-32 38-58 40z"/>
+    <path class="gleaf" d="M980 262 c-8-30 6-52 28-64 c4 28-6 50-28 64z M1012 266 c10-22 28-34 50-34 c-10 22-28 34-50 34z"/>
     <path class="gh3" d="M0 360 C230 328 430 362 650 340 S1000 318 1200 350 V420 H0Z"/>
   </svg>
-  <form class="gcard" id="welcome" novalidate>
-    <div class="glogo"><img src="icons/icon-192.png" width="40" height="40" alt="">Mon budget</div>
-    <h1 class="gtitle">Bienvenue 🌱</h1>
-    <p class="sub">Notez vos dépenses, suivez votre budget du mois et voyez ce qu’il vous reste. Trois petites questions pour commencer :</p>
-    <div class="frow"><label for="w-name">Votre prénom (facultatif)</label><input id="w-name" maxlength="40" autocomplete="given-name"></div>
-    <div class="frow"><label for="w-acc">Nom de votre compte</label><input id="w-acc" maxlength="40" value="Compte courant"></div>
-    <div class="frow"><label for="w-bal">Combien y a-t-il sur ce compte aujourd’hui ? (€)</label><input id="w-bal" inputmode="decimal" autocomplete="off" placeholder="ex. 1 250,40"><p class="hint m0">Regardez votre appli bancaire. Mettez un « - » devant si le compte est à découvert.</p></div>
-    <p class="err" id="w-err" role="alert"></p>
-    <button class="btn wide" type="submit">C’est parti</button>
-    <div class="callout info privacy"><span aria-hidden="true">🔒</span><span class="hint m0" style="color:inherit">Vos chiffres restent <b>uniquement sur cet appareil</b> : rien n’est envoyé sur internet, personne d’autre ne peut les voir. Il n’y a pas de mot de passe : c’est le code de votre téléphone qui protège l’appli.</span></div>
-    <div class="gfoot"><label class="lnk" for="w-file">J’ai déjà une sauvegarde à reprendre</label><input type="file" id="w-file" accept=".json,application/json" class="vh"></div>
-  </form>
+  <div class="gcard" id="gcard"><p class="busy">Ouverture…</p></div>
 </div>
 
 <div id="app" hidden>
   <button class="skip" type="button" id="skip">Aller au contenu</button>
+
   <aside class="side" aria-label="Menu principal">
     <div class="brand"><img src="icons/icon-192.png" width="36" height="36" alt="">Mon budget</div>
-    <button class="btn wide" data-act="op-new" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter une dépense</button>
+    <button class="btn wide" data-act="op-new" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvelle opération</button>
     <nav class="snav" aria-label="Sections">
       <a href="#accueil" data-nav="accueil"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/></svg>Accueil</a>
-      <a href="#depenses" data-nav="depenses"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Mes dépenses</a>
-      <a href="#budget" data-nav="budget"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5v10z"/><path d="M14 3.2a8.5 8.5 0 0 1 6.8 6.8H14z"/></svg>Budget du mois</a>
-      <a href="#fixes" data-nav="fixes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5 20 5.5l-3 3M4 11.5V10a4.5 4.5 0 0 1 4.5-4.5H20M7 21.5l-3-3 3-3M20 12.5V14a4.5 4.5 0 0 1-4.5 4.5H4"/></svg>Chaque mois</a>
+      <a href="#operations" data-nav="operations"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Opérations</a>
+      <a href="#recurrentes" data-nav="recurrentes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5 20 5.5l-3 3M4 11.5V10a4.5 4.5 0 0 1 4.5-4.5H20M7 21.5l-3-3 3-3M20 12.5V14a4.5 4.5 0 0 1-4.5 4.5H4"/></svg>Récurrentes</a>
+      <a href="#credits" data-nav="credits"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5 12 4.5l8.5 5M5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7M3.5 20h17"/></svg>Mes crédits</a>
+      <a href="#budget" data-nav="budget"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5v10z"/><path d="M14 3.2a8.5 8.5 0 0 1 6.8 6.8H14z"/></svg>Budget</a>
+      <a href="#importer" data-nav="importer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>Importer un relevé</a>
       <a href="#reglages" data-nav="reglages"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Réglages</a>
     </nav>
     <div class="sfoot">
       <span class="store">Enregistré sur cet appareil</span>
-      <div><button class="btn sm ghost icon" data-act="theme" type="button"></button></div>
+      <span class="syncst" hidden></span>
+      <div class="btns"><button class="btn sm ghost icon" data-act="theme" type="button"></button><button class="btn sm ghost" data-act="lock" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Verrouiller</button></div>
     </div>
   </aside>
 
   <header class="mtop">
     <div class="brand"><img src="icons/icon-192.png" width="32" height="32" alt="">Mon budget</div>
     <button class="btn sm ghost icon" data-act="theme" type="button"></button>
+    <button class="btn sm ghost icon" data-act="lock" type="button" aria-label="Verrouiller l’application" title="Verrouiller"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
   </header>
 
 <main id="main" tabindex="-1">
 <section class="view" id="v-accueil" hidden>
   <div class="page">
     <div class="hello"><p class="eyebrow" id="h-hello">Bonjour 👋</p><h1>Mon argent</h1></div>
-    <div class="callout warn" id="h-backup" hidden style="margin-bottom:1.1rem"></div>
     <div class="hero">
-      <div><span class="lbl">Sur mes comptes aujourd’hui</span><p class="big num" id="h-total"></p><p class="sub" id="h-sub"></p></div>
-      <div class="kpis" id="h-kpis"></div>
+      <div class="hhead">
+        <div><span class="lbl">Sur tous mes comptes aujourd’hui</span><p class="big" id="h-total"></p><p class="sub" id="h-sub"></p></div>
+        <div class="kpis k4" id="h-kpis"></div>
+      </div>
+      <div class="accsel" id="h-accsel" role="group" aria-label="Compte affiché sur la courbe"></div>
+      <div class="fig" id="f-hist"><svg id="s-hist" role="img" aria-label="Argent total sur vos comptes, mois par mois, et prévision des prochains mois"></svg></div>
+      <p class="legend"><span><i></i>Argent réel, fin de chaque mois</span><span><i class="f"></i>Prévision (récurrentes, dépenses prévues et habituelles)</span><span>Touchez la courbe pour le détail</span></p>
     </div>
-    <div class="wgrid" style="margin-top:1.25rem">
-      <div class="panel"><div class="ph"><h2><span class="bub c3" aria-hidden="true">💸</span><span id="h-bt">Budget du mois</span></h2><a class="btn sm ghost" href="#budget">Détails</a></div><div id="h-budget"></div></div>
-      <div class="panel"><div class="ph"><h2><span class="bub c1" aria-hidden="true">🏦</span>Mes comptes</h2></div><div id="h-accs"></div>
-        <h2 class="gh" style="margin-top:1.2rem">À venir ce mois-ci</h2><div id="h-up"></div></div>
+    <div class="grid2" style="margin-top:1.25rem">
+      <div class="panel"><div class="ph"><h2><span class="bub c1" aria-hidden="true">🏦</span>Mes comptes</h2><button class="btn sm ghost" data-act="acc-new" type="button">+ Compte</button></div><div id="a-accs"></div><p class="hint">Touchez un compte pour voir sa prévision détaillée jusqu’à la fin du mois.</p></div>
+      <div class="panel"><div class="ph"><h2><span class="bub c2" aria-hidden="true">🐷</span>Combien mettre de côté ?</h2><a class="btn sm ghost" href="#budget">Détails</a></div><div id="a-plan"></div></div>
     </div>
-    <div class="panel" style="margin-top:1.25rem"><div class="ph"><h2><span class="bub" aria-hidden="true">🧾</span>Dernières opérations</h2><a class="btn sm ghost" href="#depenses">Tout voir</a></div><div id="h-last"></div></div>
+    <div class="grid2" style="margin-top:1.25rem">
+      <div class="panel"><div class="ph"><h2><span class="bub c3" aria-hidden="true">💸</span><span id="a-mt">Dépenses du mois</span></h2><a class="btn sm ghost" href="#budget">Budget</a></div><div id="a-cats"></div></div>
+      <div class="panel"><div class="ph"><h2><span class="bub" aria-hidden="true">🗓️</span>À venir (30 jours)</h2><div class="btns"><button class="btn sm ghost" data-act="op-plan" type="button">+ Prévoir</button><a class="btn sm ghost" href="#recurrentes">Récurrentes</a></div></div><div id="a-up"></div></div>
+    </div>
+    <div class="panel" id="a-credits-p" style="margin-top:1.25rem" hidden><div class="ph"><h2><span class="bub c3" aria-hidden="true">🏦</span>Mes crédits</h2><a class="btn sm ghost" href="#credits">Détails</a></div><p class="m0" id="a-credits"></p></div>
+    <div class="panel" style="margin-top:1.25rem"><div class="ph"><h2><span class="bub c1" aria-hidden="true">🧾</span>Dernières opérations</h2><a class="btn sm ghost" href="#operations">Tout voir</a></div><div id="a-last"></div></div>
   </div>
 </section>
 
-<section class="view" id="v-depenses" hidden>
+<section class="view" id="v-operations" hidden>
   <div class="page">
-    <div class="ph"><h1>Mes dépenses</h1><button class="btn" data-act="op-new" type="button">+ Ajouter</button></div>
-    <div class="mnav"><button class="ib" type="button" data-act="m-prev" aria-label="Mois précédent">‹</button><b id="o-m"></b><button class="ib" type="button" data-act="m-next" aria-label="Mois suivant">›</button></div>
-    <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span class="vh">Rechercher</span><input id="o-q" type="search" placeholder="Rechercher (ex. Carrefour, essence…)" autocomplete="off"></label>
+    <div class="ph"><h1>Opérations</h1><button class="btn hidem" data-act="op-new" type="button">+ Ajouter une opération</button></div>
+    <div class="toolbar">
+      <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="o-q" type="search" placeholder="Rechercher un libellé, un montant…" aria-label="Rechercher une opération" autocomplete="off"></label>
+      <div class="fsel"><select id="o-acc" aria-label="Filtrer par compte"></select><select id="o-cat" aria-label="Filtrer par catégorie"></select><select id="o-m" aria-label="Filtrer par mois"></select></div>
+    </div>
     <div class="totals" id="o-tot"></div>
     <div class="panel" id="o-list"></div>
   </div>
 </section>
 
-<section class="view" id="v-budget" hidden>
+<section class="view" id="v-recurrentes" hidden>
   <div class="page">
-    <div class="ph"><h1>Budget du mois</h1><button class="btn" data-act="bud-edit" type="button" id="bud-btn">Fixer mes budgets</button></div>
-    <div class="mnav"><button class="ib" type="button" data-act="m-prev" aria-label="Mois précédent">‹</button><b id="b-m"></b><button class="ib" type="button" data-act="m-next" aria-label="Mois suivant">›</button></div>
-    <div class="callout info" id="b-fut" hidden style="margin-top:1.1rem">🔮 <b>Prévision</b> : ce mois n’est pas encore arrivé. Les chiffres viennent de vos « Chaque mois » (salaire, loyer…) et de vos budgets.</div>
-    <div class="callout" id="b-own" hidden style="margin-top:1.1rem"></div>
-    <div class="kpis" id="b-sum" style="margin-top:1.1rem"></div>
-    <div class="wgrid" style="margin-top:1.25rem">
-      <div class="panel"><h2 style="margin-bottom:.7rem" id="b-ct">Dépenses par catégorie</h2><div id="b-cats"></div></div>
-      <div class="panel"><h2 style="margin-bottom:.2rem">Le mois en un coup d’œil</h2><div id="b-eq"></div></div>
+    <div class="ph"><h1>Opérations récurrentes</h1><button class="btn" data-act="rec-new" type="button">+ Nouvelle récurrente</button></div>
+    <p class="hint" style="margin:-.3rem 0 1.1rem">Salaire, loyer, abonnements, crédits, virements vers l’épargne… Elles s’ajoutent toutes seules à vos opérations le jour prévu (dès que vous ouvrez l’appli) et servent à calculer vos prévisions.</p>
+    <div class="kpis k4" id="rc-sum"></div>
+    <div class="rgrid" style="margin-top:1.25rem">
+      <div class="panel" id="rc-list"></div>
+      <div class="panel"><h2 style="margin-bottom:.7rem">Prochaines échéances</h2><div id="rc-up"></div></div>
     </div>
   </div>
 </section>
 
-<section class="view" id="v-fixes" hidden>
+<section class="view" id="v-credits" hidden>
   <div class="page">
-    <div class="ph"><h1>Chaque mois</h1><button class="btn" data-act="fix-new" type="button">+ Ajouter</button></div>
-    <p class="hint" style="margin:-.3rem 0 1.1rem">Le salaire, le loyer, les abonnements, l’assurance… Notez-les une fois : ils s’ajoutent tout seuls à vos opérations le jour prévu, quand vous ouvrez l’appli.</p>
-    <div class="kpis" id="f-sum"></div>
-    <div class="panel" id="f-list" style="margin-top:1.25rem"></div>
+    <div class="ph"><h1>Mes crédits</h1><button class="btn" data-act="credit-new" type="button">+ Ajouter un crédit</button></div>
+    <p class="hint" style="margin:-.3rem 0 1.1rem">Pour chaque prêt : la mensualité, ce que vous avez déjà remboursé et ce qu’il vous reste à payer. Tout est calculé à partir de la date de la première et de la dernière mensualité.</p>
+    <div class="kpis k4" id="cr-sum"></div>
+    <div class="crgrid" id="cr-list"></div>
+    <div id="cr-done" style="margin-top:1.25rem"></div>
   </div>
+</section>
+
+<section class="view" id="v-budget" hidden>
+  <div class="page">
+    <div class="ph"><h1>Budget et prévisions</h1>
+      <div class="mnav"><button class="btn sm ghost icon" data-act="bm-prev" type="button" aria-label="Mois précédent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><b id="bm-label" aria-live="polite"></b><button class="btn sm ghost icon" data-act="bm-next" type="button" aria-label="Mois suivant"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+    </div>
+    <div class="grid2" style="margin-top:1rem">
+      <div class="panel" id="b-sum"></div>
+      <div class="panel"><h2 style="margin-bottom:.4rem" id="b-plan-t">Combien mettre de côté ?</h2><div id="b-plan"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:1.25rem">
+      <div class="panel"><div class="ph"><h2>Par catégorie</h2><button class="btn sm ghost" data-act="cat-new" type="button">+ Catégorie</button></div><p class="hint" style="margin:-.3rem 0 .7rem">Case de droite : le maximum à dépenser. Vide = pas de limite, 0 = rien à dépenser.</p><div id="b-cats"></div></div>
+      <div class="panel"><div class="ph"><h2>Revenus et dépenses sur 6 mois</h2></div><div id="b-6m"></div><h2 style="margin:1.6rem 0 .4rem;font-size:1.05rem">Catégories de revenus</h2><div id="b-rev"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-importer" hidden>
+  <div class="page" id="imp"></div>
 </section>
 
 <section class="view" id="v-reglages" hidden>
   <div class="page">
-    <h1 style="margin-bottom:1.1rem">Réglages</h1>
+    <h1 style="margin-bottom:1.25rem">Réglages</h1>
     <div class="grid2">
       <div class="panel"><h2>🎨 Apparence</h2>
-        <div class="frow" style="margin-top:.8rem"><span class="lbl">Thème</span><div class="seg" id="s-theme"></div></div>
-        <div class="frow" style="margin-top:.8rem"><span class="lbl">Taille du texte</span><div class="seg" id="s-size"></div></div>
-        <div class="frow" style="margin-top:.8rem"><label for="s-name">Votre prénom</label><input id="s-name" maxlength="40" autocomplete="given-name"></div>
+        <div class="uigrid">
+          <div><p class="lab" id="lab-theme">Couleurs</p><div class="seg" role="radiogroup" aria-labelledby="lab-theme"><label><input type="radio" name="ui-theme" value="auto"><span>Automatique</span></label><label><input type="radio" name="ui-theme" value="light"><span>☀️ Clair</span></label><label><input type="radio" name="ui-theme" value="dark"><span>🌙 Sombre</span></label></div><p class="hint">« Automatique » suit le réglage de votre téléphone ou ordinateur.</p></div>
+          <div><p class="lab" id="lab-size">Taille du texte</p><div class="seg" role="radiogroup" aria-labelledby="lab-size"><label><input type="radio" name="ui-size" value="n"><span>Normale</span></label><label><input type="radio" name="ui-size" value="l"><span style="font-size:1.1em">Grande</span></label><label><input type="radio" name="ui-size" value="xl"><span style="font-size:1.22em">Très grande</span></label></div></div>
+        </div>
       </div>
-      <div class="panel"><div class="ph"><h2>🏦 Mes comptes</h2><button class="btn sm" data-act="acc-new" type="button">+ Ajouter</button></div><div id="s-accs"></div></div>
+      <div class="panel onlylibre"><h2>💾 Sauvegarde</h2>
+        <p class="hint">Vos chiffres ne sont que sur cet appareil. Une fois par mois, téléchargez une sauvegarde et gardez-la en lieu sûr (Google Drive, clé USB…). Le fichier n’a pas de mot de passe : ne le partagez pas.</p>
+        <div class="btns" style="margin-top:.9rem"><button class="btn sm" data-act="vault-export" type="button">Télécharger une sauvegarde</button><label class="btn sm ghost" for="f-vault2">Reprendre une sauvegarde</label><input type="file" id="f-vault2" accept=".json,application/json" class="vh"></div>
+        <p class="hint" id="bk-last"></p>
+        <div class="frow" style="margin-top:.9rem"><label for="r-name">Votre prénom</label><input id="r-name" maxlength="40" autocomplete="given-name"></div>
+      </div>
+      <div class="panel nolibre"><h2>🔒 Sécurité</h2><dl class="kv" id="sec-kv"></dl>
+        <div class="frow" style="margin-top:.9rem"><label for="r-autolock">Verrouiller automatiquement après</label><select id="r-autolock"><option value="1">1 minute sans utilisation</option><option value="5">5 minutes sans utilisation</option><option value="15">15 minutes sans utilisation</option><option value="30">30 minutes sans utilisation</option></select></div>
+        <div class="btns" style="margin-top:.9rem"><button class="btn sm" data-act="pw-change" type="button">Changer le mot de passe</button><button class="btn sm ghost" data-act="mfa-reset" type="button">Changer d’appli de code</button><button class="btn sm ghost" data-act="rc-new" type="button">Nouveau code de secours</button></div>
+        <p class="hint">Vos données sont chiffrées (AES-256) avec une clé tirée de votre mot de passe. Personne, pas même le créateur de l’appli, ne peut les lire sans lui.</p>
+      </div>
+    </div>
+    <div class="panel nolibre" style="margin-top:1.25rem"><h2 style="margin-bottom:.7rem">🔄 Synchronisation entre appareils</h2><div id="sync-box"></div></div>
+    <div class="grid2" style="margin-top:1.25rem">
+      <div class="panel nolibre"><h2>📲 Transférer et sauvegarder</h2>
+        <p class="hint">Sans la synchronisation, ou comme sauvegarde : le fichier chiffré contient tout (comptes, opérations, réglages). Sans votre mot de passe, il est illisible.</p>
+        <ol class="steps" style="margin-top:.8rem;font-size:.95rem"><li>Sur l’appareil à jour, touchez <b>Télécharger le fichier chiffré</b>.</li><li>Envoyez-le sur l’autre appareil (Google Drive, câble USB, e-mail à vous-même).</li><li>Sur l’autre appareil : Réglages → <b>Importer un fichier chiffré</b>.</li></ol>
+        <div class="btns" style="margin-top:.9rem"><button class="btn sm" data-act="vault-export" type="button">Télécharger le fichier chiffré</button><label class="btn sm ghost" for="f-vault">Importer un fichier chiffré</label><input type="file" id="f-vault" accept=".json,application/json" class="vh"></div>
+        <p class="hint" id="last-export"></p>
+      </div>
+      <div class="panel"><div class="ph"><h2>🏦 Mes comptes bancaires</h2><button class="btn sm" data-act="acc-new" type="button">+ Ajouter</button></div><div id="r-accs"></div><p class="hint">Le « solde de départ » est l’argent présent sur le compte le jour où vous commencez à le suivre ici. Choisissez le type « Livret / épargne » pour vos comptes d’épargne : les virements vers eux comptent comme de l’argent mis de côté.</p></div>
     </div>
     <div class="grid2" style="margin-top:1.25rem">
-      <div class="panel"><div class="ph"><h2>🏷️ Catégories</h2><button class="btn sm" data-act="cat-new" type="button">+ Ajouter</button></div><div id="s-cats"></div></div>
-      <div class="panel"><h2>💾 Sauvegarde</h2>
-        <p class="hint">Vos chiffres ne sont que sur cet appareil. Si le téléphone est perdu, cassé ou si l’appli est désinstallée, ils disparaissent. Faites une sauvegarde de temps en temps (une fois par mois, c’est bien) et gardez le fichier en lieu sûr (Google Drive, iCloud, clé USB…).</p>
-        <div class="btns" style="margin-top:.9rem"><button class="btn sm" data-act="export" type="button">Télécharger une sauvegarde</button><label class="btn sm ghost" for="s-file">Reprendre une sauvegarde</label><input type="file" id="s-file" accept=".json,application/json" class="vh"></div>
-        <p class="hint" id="s-last"></p>
-        <p class="hint">⚠️ Le fichier de sauvegarde n’a pas de mot de passe : ne le partagez pas.</p>
+      <div class="panel"><h2>🏷️ Tri automatique des opérations</h2><p class="hint">Quand un libellé contient ce mot, l’opération est rangée dans la catégorie choisie. Très utile pour l’import de relevés.</p>
+        <div class="radd"><input id="r-kw" placeholder="Mot du libellé, ex. CARREFOUR" aria-label="Mot-clé"><select id="r-cat" aria-label="Catégorie"></select><button class="btn sm" data-act="rule-add" type="button">Ajouter</button></div>
+        <div class="rules" id="r-rules"></div>
+        <button class="btn sm ghost" data-act="rules-apply" type="button">Ranger à nouveau les opérations « Divers »</button>
+      </div>
+      <div class="panel"><h2>📁 Autres fichiers</h2>
+        <div class="btns" style="margin-top:.8rem"><label class="btn sm ghost" for="f-legacy">Importer la sauvegarde de l’ancienne appli</label><input type="file" id="f-legacy" accept=".json,application/json" class="vh"><button class="btn sm ghost" data-act="exp-csv" type="button">Exporter les opérations (CSV)</button></div>
+        <p class="hint">Attention : le fichier CSV n’est <b>pas chiffré</b> (il s’ouvre dans Excel). Ne le laissez pas traîner.</p>
+        <div id="inst" hidden style="margin-top:.9rem"><button class="btn sm" data-act="install" type="button">Installer l’appli sur cet appareil</button></div>
       </div>
     </div>
-    <div class="panel danger-zone" style="margin-top:1.25rem"><h2>⚠️ Tout effacer</h2>
-      <p class="hint">Efface tous les comptes, opérations et budgets de cet appareil. Téléchargez une sauvegarde avant si vous voulez pouvoir revenir en arrière.</p>
-      <div class="btns" style="margin-top:.8rem"><button class="btn sm ghost danger" data-act="wipe" type="button">Tout effacer</button></div>
+    <div class="panel danger-zone" style="margin-top:1.25rem"><h2>⚠️ Zone sensible</h2>
+      <p class="hint">« Vider mes données » garde votre accès mais efface comptes et opérations. « Supprimer l’appli de cet appareil » efface tout, accès compris : gardez un fichier chiffré avant.</p>
+      <div class="btns" style="margin-top:.8rem"><button class="btn sm ghost danger" data-act="wipe" type="button">Vider mes données</button><button class="btn sm ghost danger" data-act="destroy" type="button">Supprimer l’appli de cet appareil</button></div>
       <p class="hint" style="margin-top:.9rem" id="ver"></p>
     </div>
   </div>
@@ -227,16 +384,19 @@ button.bar{cursor:pointer}button.bar:hover{background:var(--soft)}
 
   <nav class="tabbar" aria-label="Navigation principale">
     <a href="#accueil" data-nav="accueil"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/></svg></span><span class="tl">Accueil</span></a>
-    <a href="#depenses" data-nav="depenses"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span><span class="tl">Dépenses</span></a>
-    <button class="fab" data-act="op-new" type="button" aria-label="Ajouter une dépense"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <a href="#operations" data-nav="operations"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span><span class="tl">Opérations</span></a>
+    <button class="fab" data-act="op-new" type="button" aria-label="Ajouter une opération"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <a href="#budget" data-nav="budget"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5v10z"/><path d="M14 3.2a8.5 8.5 0 0 1 6.8 6.8H14z"/></svg></span><span class="tl">Budget</span></a>
     <button class="tb" data-act="more" type="button" id="more-btn" aria-expanded="false" aria-controls="more"><span class="ti"><svg class="i f" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></span><span class="tl">Plus</span></button>
   </nav>
   <div class="more" id="more" hidden>
     <div class="moresheet" role="dialog" aria-modal="true" aria-label="Plus de sections">
       <div class="grab" aria-hidden="true"></div>
-      <a href="#fixes" data-nav="fixes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5 20 5.5l-3 3M4 11.5V10a4.5 4.5 0 0 1 4.5-4.5H20M7 21.5l-3-3 3-3M20 12.5V14a4.5 4.5 0 0 1-4.5 4.5H4"/></svg>Chaque mois (salaire, loyer…)</a>
-      <a href="#reglages" data-nav="reglages"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Réglages et sauvegarde</a>
+      <a href="#recurrentes" data-nav="recurrentes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5 20 5.5l-3 3M4 11.5V10a4.5 4.5 0 0 1 4.5-4.5H20M7 21.5l-3-3 3-3M20 12.5V14a4.5 4.5 0 0 1-4.5 4.5H4"/></svg>Opérations récurrentes</a>
+      <a href="#credits" data-nav="credits"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5 12 4.5l8.5 5M5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7M3.5 20h17"/></svg>Mes crédits</a>
+      <a href="#importer" data-nav="importer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>Importer un relevé</a>
+      <a href="#reglages" data-nav="reglages"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Réglages</a>
+      <button type="button" data-act="lock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Verrouiller l’appli</button>
     </div>
   </div>
 
@@ -245,13 +405,13 @@ button.bar{cursor:pointer}button.bar:hover{background:var(--soft)}
       <h2 id="mtitle"></h2>
       <div class="mbody" id="mbody"></div>
       <p class="err" id="merr" role="alert"></p>
-      <div class="mfoot"><button type="button" class="btn ghost danger" id="mdel" hidden style="margin-right:auto">Supprimer</button><button type="button" class="btn line" data-act="m-close">Annuler</button><button type="submit" class="btn" id="mok">Enregistrer</button></div>
+      <div class="mfoot"><button type="button" class="btn line" data-act="m-close">Annuler</button><button type="submit" class="btn" id="mok">Enregistrer</button></div>
     </form>
   </div>
 </div>
-
 <div class="toast" id="toast" hidden role="status"><span id="tmsg"></span><button type="button" id="tundo">Annuler</button></div>
 
+<script src="vendor/qrcode.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
