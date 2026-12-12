@@ -2,7 +2,7 @@
    Tout reste sur l'appareil (stockage du navigateur) : rien n'est envoyé sur internet, pas de compte, pas de mot de passe. */
 'use strict';
 {
-const APPV='1.1.0',KEY='mb-data';
+const APPV='1.2.0',KEY='mb-data';
 /* ================= outils ================= */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -84,6 +84,15 @@ function upcomingMonth(){const t=today(),end=lastDay(ym(t)),out=[];
 function accBal(a){const t=today();return r2(D.ops.reduce((s,o)=>s+(o.acc===a.id&&o.date>=a.since&&o.date<=t?o.amount:0),a.start))}
 const totalBal=()=>r2(D.accounts.reduce((s,a)=>s+accBal(a),0));
 function monthStats(m){let inc=0,dep=0;const by={};D.ops.forEach(o=>{if(ym(o.date)!==m)return;const k=catOf(o).kind;by[o.cat]=(by[o.cat]||0)+(k==='dep'?-o.amount:o.amount);if(k==='dep')dep-=o.amount;else inc+=o.amount});return{inc:r2(inc),dep:r2(dep),by}}
+function fixOcc(f,m){if(!f.active||(f.last&&m<=f.last))return '';const d=occDate(f.day,m);return d>=f.from?d:''}
+function monthPlan(m){
+  const t=today(),by={},g=id=>by[id]||(by[id]={s:0,pl:0}),P={incR:0,incP:0,depR:0,depP:0,by};
+  D.ops.forEach(o=>{if(ym(o.date)!==m)return;const k=catOf(o).kind,v=k==='dep'?-o.amount:o.amount,re=o.date<=t;g(o.cat)[re?'s':'pl']+=v;P[(k==='dep'?'dep':'inc')+(re?'R':'P')]+=v});
+  D.fixes.forEach(f=>{const d=fixOcc(f,m);if(!d||d<=t)return;g(f.cat).pl+=f.amount;P[f.type==='dep'?'depP':'incP']+=f.amount});
+  let exp=0,rem=0,fx=0;D.cats.filter(c=>c.kind==='dep').forEach(c=>{const x=g(c.id),b=budOf(c,m),u=x.s+x.pl;x.b=b;x.exp=b===null?u:Math.max(b,u);if(b!==null)rem+=Math.max(0,b-u);exp+=x.exp});
+  ['incR','incP','depR','depP'].forEach(k=>{P[k]=r2(P[k])});P.exp=r2(exp);P.rem=r2(rem);return P}
+/* argent prévu sur les comptes à la fin du mois m, si tous les budgets sont dépensés */
+function projEnd(m){const cur=ym(today());if(m<cur)return null;let b=totalBal();for(let k=cur,g=0;k<=m&&g<240;k=addM(k,1),g++){const P=monthPlan(k);b+=P.incP-(P.exp-P.depR)}return r2(b)}
 function avg3(cat){const m0=ym(today());let s=0;for(let k=1;k<=3;k++){s+=Math.max(0,monthStats(addM(m0,-k)).by[cat]||0)}return s/3}
 const sortOps=L=>L.map((o,i)=>[o,i]).sort((a,b)=>a[0].date<b[0].date?1:a[0].date>b[0].date?-1:b[1]-a[1]).map(x=>x[0]);
 
@@ -100,13 +109,17 @@ function opRows(L){
   return h+'</ul>';
 }
 function budgetBars(m,limit){
-  const st=monthStats(m),L=D.cats.filter(c=>c.kind==='dep').map(c=>({c,s:Math.max(0,r2(st.by[c.id]||0)),b:budOf(c,m)})).filter(x=>x.s>0||x.b!==null);
-  const key=x=>x.b===null?-1:x.b>0?x.s/x.b:(x.s>0?99:0);
-  L.sort((a,b)=>(b.b!==null)-(a.b!==null)||(a.b!==null?key(b)-key(a):b.s-a.s));
-  const mx=Math.max(1,...L.filter(x=>x.b===null).map(x=>x.s)),R=limit?L.slice(0,limit):L;
-  return R.map(({c,s,b})=>{const p=b===null?s/mx:b>0?Math.min(1,s/b):(s>0?1:0),k=b===null?'nob':(s>b?'over':b>0&&s>=.85*b?'warn':'');
-    const right=b===null?'<span class="num">'+eur0(s)+'</span><small>pas de limite</small>':'<span class="num">'+eur0(s)+' / '+eur0(b)+'</span><small'+(s>b?' class="neg">dépassé de '+eur0(s-b):b===0?'>rien dépensé 👍':'>reste '+eur0(b-s))+'</small>';
-    return '<button class="bar" type="button" data-act="cat-ops" data-id="'+esc(c.id)+'" data-m="'+m+'"><span class="bl">'+bub(c)+'<span class="t">'+esc(c.name)+'</span></span><span class="bt"><i class="'+k+'" style="width:'+(p*100).toFixed(1)+'%"></i></span><span class="bv">'+right+'</span></button>'}).join('');
+  const fut=m>ym(today()),P=monthPlan(m),L=D.cats.filter(c=>c.kind==='dep').map(c=>{const x=P.by[c.id];return{c,s:Math.max(0,r2(x.s)),pl:Math.max(0,r2(x.pl)),b:x.b}}).filter(x=>x.s+x.pl>0||x.b!==null);
+  const u=x=>x.s+x.pl,key=x=>x.b===null?-1:x.b>0?u(x)/x.b:(u(x)>0?99:0);
+  L.sort((a,b)=>(b.b!==null)-(a.b!==null)||(fut&&a.b!==null?Math.max(b.b,u(b))-Math.max(a.b,u(a)):0)||(a.b!==null?key(b)-key(a):u(b)-u(a)));
+  const mx=Math.max(1,...L.filter(x=>x.b===null).map(u)),R=limit?L.slice(0,limit):L;
+  return R.map(x=>{const {c,s,pl,b}=x,t=s+pl,den=b===null?mx:Math.max(b,t,0.01),k=b===null?'nob':(t>b?'over':b>0&&t>=.85*b?'warn':'');
+    const segs=(s>0?'<i class="'+k+'" style="width:'+(s/den*100).toFixed(1)+'%"></i>':'')+(pl>0?'<i class="pl'+(t>b&&b!==null?' po':'')+'" style="width:'+(pl/den*100).toFixed(1)+'%"></i>':'');
+    const pre=pl>0?(s>0?'dont '+eur0(pl)+' prévus · ':'prévu · '):'';let right;
+    if(b===null)right='<span class="num">'+eur0(t)+'</span><small>'+pre+'pas de limite</small>';
+    else if(fut)right='<span class="num">'+eur0(Math.max(b,t))+'</span>'+(t>b?'<small class="neg">'+eur0(t)+' prévus : dépasse le budget de '+eur0(t-b)+'</small>':'<small>'+(b===0?'budget 0 € 👍':pl>0?eur0(pl)+' déjà prévus · budget '+eur0(b):'budget')+'</small>');
+    else right='<span class="num">'+eur0(t)+' / '+eur0(b)+'</span>'+(t>b?'<small class="neg">'+pre+'dépassé de '+eur0(t-b)+'</small>':'<small>'+pre+(b===0?'rien dépensé 👍':'reste '+eur0(b-t))+'</small>');
+    return '<button class="bar" type="button" data-act="cat-ops" data-id="'+esc(c.id)+'" data-m="'+m+'"><span class="bl">'+bub(c)+'<span class="t">'+esc(c.name)+'</span></span><span class="bt">'+segs+'</span><span class="bv">'+right+'</span></button>'}).join('');
 }
 function rHome(){
   const t=today(),m=ym(t),st=monthStats(m),tot=totalBal(),up=upcomingMonth(),upSum=r2(up.reduce((s,x)=>s+x.amount,0));
@@ -135,16 +148,25 @@ function rOps(){
   $('#o-list').innerHTML=L.length?opRows(L):empty(all?'Rien trouvé.':'Aucune opération en '+mLabel(SM)+'. Touchez « + Ajouter » pour en noter une.');
 }
 function rBudget(){
-  const m=SM,st=monthStats(m),buds=budCats(m),B=buds.reduce((s,c)=>s+budOf(c,m),0),SB=buds.reduce((s,c)=>s+Math.max(0,st.by[c.id]||0),0),hors=r2(st.dep-SB);
-  $('#b-m').textContent=mLabel(m);
-  $('#b-sum').innerHTML=kpi('Budget prévu',buds.length?eur0(B):'—',buds.length?'pour '+buds.length+' catégorie'+(buds.length>1?'s':''):'pas encore fixé','acc','🎯')+kpi('Dépensé',eur(st.dep),hors>0.005&&buds.length?'dont '+eur0(hors)+' hors budget':'ce mois-ci','neg','🛒')+(buds.length?kpi(SB<=B?'Reste dans le budget':'Budget dépassé',eur(Math.abs(B-SB)),SB<=B?'à dépenser d’ici la fin du mois':'de plus que prévu',SB<=B?'brand':'neg',SB<=B?'👍':'⚠️'):kpi('Reste dans le budget','—','fixez vos budgets','brand','👍'));
-  const bars=budgetBars(m);
+  const m=SM,cur=ym(today()),fut=m>cur,isCur=m===cur,P=monthPlan(m),buds=budCats(m),B=r2(buds.reduce((s,c)=>s+budOf(c,m),0)),mn=MOIS[+m.slice(5,7)-1];
+  const UB=r2(buds.reduce((s,c)=>s+Math.max(0,P.by[c.id].s+P.by[c.id].pl),0)),SB=r2(buds.reduce((s,c)=>s+Math.max(0,P.by[c.id].s),0)),hors=r2(P.depR-SB),plB=r2(UB-SB);
+  $('#b-m').textContent=mLabel(m);$('#b-fut').hidden=!fut;
+  if(fut)$('#b-sum').innerHTML=kpi('Rentrées prévues',eur(P.incP),'salaire, aides… (« Chaque mois »)','pos','💶')+kpi('Dépenses prévues',eur(P.exp),'budgets + dépenses fixes','neg','🧾')+kpi('Reste prévu',(P.incP-P.exp>=0?'+':'')+eur(P.incP-P.exp),P.incP-P.exp>=0?'mis de côté en '+mn:'plus de dépenses que de rentrées','brand','⚖️');
+  else $('#b-sum').innerHTML=kpi('Budget prévu',buds.length?eur0(B):'—',buds.length?'pour '+buds.length+' catégorie'+(buds.length>1?'s':''):'pas encore fixé','acc','🎯')+kpi('Dépensé',eur(P.depR),hors>0.005&&buds.length?'dont '+eur0(hors)+' hors budget':(isCur?'jusqu’à aujourd’hui':'ce mois-là'),'neg','🛒')+(buds.length?kpi(UB<=B?'Reste dans le budget':'Budget dépassé',eur(Math.abs(B-UB)),UB<=B?(plB>0.005?'après '+eur0(plB)+' déjà prévus':'à dépenser d’ici la fin du mois'):'de plus que prévu',UB<=B?'brand':'neg',UB<=B?'👍':'⚠️'):kpi('Reste dans le budget','—','fixez vos budgets','brand','👍'));
+  const bars=budgetBars(m),anyPl=Object.values(P.by).some(x=>x.pl>0.005);
   const own=D.mbud[m]?Object.keys(D.mbud[m]).length:0;$('#b-own').hidden=!own;
   if(own)$('#b-own').innerHTML='📌 <b>'+mLabel(m)+'</b> a des budgets rien qu’à lui ('+own+' catégorie'+(own>1?'s':'')+'). Les autres mois gardent vos budgets habituels. <button class="lnk" type="button" data-act="bud-reset">Revenir aux budgets habituels</button>';
-  $('#bud-btn').textContent='Budgets de '+MOIS[+m.slice(5,7)-1];
-  $('#b-cats').innerHTML=(bars||empty('Aucune dépense en '+mLabel(m)+'.'))+(buds.length?'':'<p class="hint">Touchez « Fixer mes budgets » pour décider combien vous voulez dépenser au maximum dans chaque catégorie.</p>');
-  const cur=m===ym(today()),up=cur?upcomingMonth():[],upS=r2(up.reduce((s,x)=>s+x.amount,0));
-  $('#b-eq').innerHTML='<div class="eq"><div><span>Rentré</span><b class="num pos">'+sgn(st.inc)+'</b></div><div><span>Dépensé</span><b class="num">'+sgn(-st.dep)+'</b></div>'+(cur&&up.length?'<div><span>Encore prévu ce mois<small>« Chaque mois » et opérations à venir</small></span><b class="num">'+sgn(upS)+'</b></div>':'')+'<div class="tot"><span>'+(cur?'Différence prévue fin du mois':'Différence du mois')+'</span><b class="num '+cls(st.inc-st.dep+upS)+'">'+sgn(st.inc-st.dep+upS)+'</b></div></div><p class="hint">Positif : vous avez gagné plus que dépensé ce mois-là, l’argent en plus reste sur vos comptes.</p>';
+  $('#bud-btn').textContent='Budgets de '+mn;$('#b-ct').textContent=fut?'Prévision par catégorie':'Dépenses par catégorie';
+  $('#b-cats').innerHTML=(bars||empty(fut?'Rien de prévu pour '+mLabel(m)+' : fixez vos budgets et ajoutez vos dépenses « Chaque mois ».':'Aucune dépense en '+mLabel(m)+'.'))+(anyPl?'<p class="legend"><i class="lg"></i>rayé : déjà prévu (« Chaque mois », opérations notées à l’avance)</p>':'')+(buds.length?'':'<p class="hint">Touchez « Budgets de '+mn+' » pour décider combien vous voulez dépenser au maximum dans chaque catégorie.</p>');
+  const row=(l,v,sub,c)=>'<div><span>'+l+(sub?'<small>'+sub+'</small>':'')+'</span><b class="num '+(c||'')+'">'+sgn(v)+'</b></div>';
+  let h='<div class="eq">';
+  if(fut)h+=row('Rentrées prévues',P.incP,'« Chaque mois » et opérations notées à l’avance','pos')+row('Dépenses déjà prévues',-P.depP,'loyer, abonnements… (« Chaque mois »)')+row('Budgets des dépenses courantes',-P.rem,'courses, sorties… : ce qu’il reste dans vos budgets')+'<div class="tot"><span>Reste prévu en '+mn+'</span><b class="num '+cls(P.incP-P.exp)+'">'+sgn(P.incP-P.exp)+'</b></div>';
+  else{h+=row('Rentré',P.incR,'','pos')+row('Dépensé',-P.depR);if(isCur){if(P.incP||P.depP)h+=row('Encore prévu ce mois',P.incP-P.depP,'« Chaque mois » et opérations à venir');if(P.rem>0.005)h+=row('Reste des budgets à dépenser',-P.rem,'si vous dépensez tout votre budget')}
+    const d=isCur?P.incR+P.incP-P.exp:P.incR-P.depR;h+='<div class="tot"><span>'+(isCur?'Différence prévue fin '+mn:'Différence du mois')+'</span><b class="num '+cls(d)+'">'+sgn(d)+'</b></div>'}
+  h+='</div>';const pe=projEnd(m);
+  if(pe!==null)h+='<div class="callout proj"><span class="lbl">Sur vos comptes fin '+mLabel(m)+'</span><b class="num '+cls(pe)+'">'+eur(pe)+'</b><small>prévision, si vous dépensez tous vos budgets'+(fut?' d’ici là':'')+'</small></div>';
+  h+='<p class="hint">'+(fut?'Calculé avec vos rentrées et dépenses « Chaque mois » et vos budgets. Une catégorie sans budget ne compte que pour ce qui est déjà prévu.':m<cur?'Positif : vous avez gagné plus que dépensé ce mois-là.':'Positif : il vous restera de l’argent en plus à la fin du mois.')+'</p>';
+  $('#b-eq').innerHTML=h;
 }
 function rFixes(){
   const A=D.fixes.filter(f=>f.active),inc=A.filter(f=>f.type==='rev').reduce((s,f)=>s+f.amount,0),dep=A.filter(f=>f.type==='dep').reduce((s,f)=>s+f.amount,0),t=today();
