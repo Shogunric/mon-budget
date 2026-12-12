@@ -3,7 +3,7 @@
 'use strict';
 {
 const LIBRE=document.documentElement.getAttribute('data-mode')==='libre',APPN=LIBRE?'Mon budget':'Mes comptes',PFX=LIBRE?'mb-':'mc-';
-const APPV=LIBRE?'2.0.0':'1.6.0';
+const APPV=LIBRE?'2.1.0':'1.7.0';
 /* ================= outils ================= */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -634,7 +634,15 @@ function render(){
   const mb=$('#more-btn');if(mb)mb.classList.toggle('on',['recurrentes','credits','importer','reglages'].includes(v));
   document.title=({accueil:'Accueil',operations:'Opérations',recurrentes:'Récurrentes',credits:'Mes crédits',budget:'Budget',importer:'Importer un relevé',reglages:'Réglages'})[v]+' · '+APPN;updTheme();
   ({accueil:rHome,operations:rOps,recurrentes:rRec,credits:rCredits,budget:rBudget,importer:rImport,reglages:rReg})[v]();
+  if(v!==lastView){lastView=v;const sec=$('#v-'+v);if(sec&&!reduceMotion()){sec.classList.remove('anim');void sec.offsetWidth;sec.classList.add('anim');clearTimeout(animT);animT=setTimeout(()=>sec.classList.remove('anim'),1400)}if(v==='accueil')countUp($('#h-total'),sumB(balances(today())))}
 }
+/* petits mouvements : apparition des pages, chiffres qui défilent */
+let lastView='',animT=0;
+const reduceMotion=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function countUp(el,to){if(!el||reduceMotion())return;const id=Math.random(),t0=performance.now(),D=700,from=to*0.6;el._cu=id;el.setAttribute('aria-label',eur(to));
+  const step=t=>{if(el._cu!==id)return;const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=eur(k<1?from+(to-from)*e:to);if(k<1)requestAnimationFrame(step);else{el._cu=0;el.removeAttribute('aria-label')}};requestAnimationFrame(step)}
+/* anneau : part du budget du mois utilisée */
+function ring(p,over){const v=Math.max(0,Math.min(1,p))*100;return '<svg class="ring'+(over?' over':'')+'" viewBox="0 0 36 36" aria-hidden="true"><circle class="rt" cx="18" cy="18" r="15.9" pathLength="100"/><circle class="rv" cx="18" cy="18" r="15.9" pathLength="100" stroke-dasharray="'+v.toFixed(1)+' 100"/></svg>'}
 const byDateDesc=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
 function opRows(L,full){
   let h='<ul class="olist">',last='';const multi=S.accounts.length>1;
@@ -670,10 +678,10 @@ function rHome(){
   const t=today(),cur=ym(t),b=balances(t),bank=sumB(b),ms=monthStats(cur),bud=budCats(cur).reduce((s,c)=>s+budOf(c,cur),0),hasB=budCats(cur).length>0,mn=MOIS[+cur.slice(5,7)-1],pl=plan(),G=fcMonth(null),FC={};
   S.accounts.forEach(a=>FC[a.id]=fcMonth(a.id));const risky=S.accounts.filter(a=>FC[a.id].min<-0.5),nEv=G.ev.length,used=ms.dep+ms.pDep;
   const hh=$('#h-hello');if(hh)hh.textContent=hello();
-  $('#h-total').textContent=eur(bank);
+  {const ht=$('#h-total');ht._cu=0;ht.removeAttribute('aria-label');ht.textContent=eur(bank)}
   $('#h-sub').textContent=S.accounts.length+' compte'+(S.accounts.length>1?'s':'')+' · au '+frD(t);
   $('#h-kpis').innerHTML=kpi('Fin '+mn+' prévue',eur0(G.end),risky.length?'<span class="neg">⚠️ '+(risky.length>1?risky.length+' comptes':'1 compte')+' à découvert ou bientôt</span>':(nEv?'après '+nEv+' opération'+(nEv>1?'s':'')+' à venir':'')+(G.vl.left>0.5?(nEv?' et ':'après ')+'≈ '+eur0(G.vl.left)+' de dépenses courantes':''),'brand','🗓️')+
-    kpi('Dépensé en '+mn,eur(ms.dep),hasB?(used>bud?'<span class="neg">'+eur0(used-bud)+' au-dessus du budget'+(ms.pDep>0.004?' (prévus compris)':'')+'</span>':'reste '+eur0(bud-used)+' sur '+eur0(bud)+(ms.pDep>0.004?' (prévus déduits)':' de budget')):(ms.pDep>0.004?'+ '+eur0(ms.pDep)+' déjà prévus':''),'neg','💸')+
+    kpi('Dépensé en '+mn,eur(ms.dep),hasB?(used>bud?'<span class="neg">'+eur0(used-bud)+' au-dessus du budget'+(ms.pDep>0.004?' (prévus compris)':'')+'</span>':'reste '+eur0(bud-used)+' sur '+eur0(bud)+(ms.pDep>0.004?' (prévus déduits)':' de budget')):(ms.pDep>0.004?'+ '+eur0(ms.pDep)+' déjà prévus':''),'neg',hasB?ring(bud>0?used/bud:(used>0?1:0),used>bud+0.004):'💸')+
     kpi('Reçu en '+mn,eur(ms.rev),'solde du mois : <span class="'+cls(ms.rev-ms.dep)+'">'+sgn(ms.rev-ms.dep)+'</span>','pos','💰')+
     kpi('À mettre de côté',pl.endMonth>=0?eur0(pl.endMonth):'<span class="neg">'+eur0(0)+'</span>',pl.endMonth>=0?'estimation pour '+mn:'<span class="neg">manque prévu : '+eur0(-pl.endMonth)+'</span>','acc','🐷');
   rHist();
@@ -995,7 +1003,8 @@ function opForm(id,preset){
   if(o){const p=o.link?S.ops.find(x=>x.link===o.link&&x.id!==o.id):null;
     if(p){const from=o.amount<0?o:p,to=o.amount<0?p:o;t='vir';f={amt:fin(Math.abs(o.amount)),date:o.date,label:from.label,cat:'virement',acc:from.acc,to:to.acc,note:from.note||''}}
     else{t=o.amount<0?'dep':'rev';f={amt:fin(Math.abs(o.amount)),date:o.date,label:o.label,cat:o.cat,acc:o.acc,to:f.to,note:o.note||''}}}
-  if(!o&&preset){if(preset.acc&&S.accounts.some(a=>a.id===preset.acc))f.acc=preset.acc;if(preset.future)f.date=addDays(today(),1)}
+  if(!o&&preset){if(preset.acc&&S.accounts.some(a=>a.id===preset.acc))f.acc=preset.acc;if(preset.future)f.date=addDays(today(),1);
+    if(preset.t)t=preset.t;if(preset.amt)f.amt=preset.amt;if(preset.label)f.label=preset.label;if(preset.date&&okd(preset.date))f.date=preset.date;if(preset.cat&&CM[preset.cat])f.cat=preset.cat;else if(t==='rev'){const c=S.cats.find(x=>x.kind==='rev');if(c)f.cat=c.id}}
   const rec=o&&o.rec?S.recs.find(r=>r.id===o.rec):null;
   openModal(o?'Modifier l’opération':(preset&&preset.future?'Prévoir une dépense':'Nouvelle opération'),
     (rec?'<div class="callout" style="margin:0">Cette opération vient de la récurrente « '+esc(rec.label||catName(rec.cat))+' ». Les changements ici ne concernent que cette fois-ci. <button class="lnk" type="button" data-act="rec-edit" data-id="'+esc(rec.id)+'">Modifier toutes les prochaines</button></div>':'')+
@@ -1012,6 +1021,37 @@ function opForm(id,preset){
       else{const x={id:o&&!o.link?o.id:uid(),date:B.date,label:B.label||catName(B.cat),amount:B.t==='dep'?-B.amt:B.amt,acc:B.acc,cat:B.cat};if(o&&o.rec&&!o.link)x.rec=o.rec;if(note)x.note=note;S.ops.push(x)}
     });
   });
+}
+/* ---- saisie rapide : montant, puis une catégorie = c'est enregistré ---- */
+function qaPrefs(){try{return JSON.parse(lsGet(PFX+'qa')||'{}')||{}}catch(e){return{}}}
+function topCats(kind,n){const since=addDays(today(),-120),cnt={};S.ops.forEach(o=>{if(o.date>=since&&kindOf(o.cat)===kind)cnt[o.cat]=(cnt[o.cat]||0)+1});
+  return S.cats.filter(c=>c.kind===kind).map((c,i)=>({c,k:(cnt[c.id]||0)*100-i})).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.c)}
+function qaCats(kind){const L=topCats(kind,7),rest=S.cats.filter(c=>c.kind===kind&&!L.includes(c));
+  return L.map(c=>'<label class="qcat"><input type="radio" name="q-cat" value="'+esc(c.id)+'"><span>'+catIco(c.id)+'<b>'+esc(c.name)+'</b></span></label>').join('')+
+    (rest.length?'<label class="qcat qmore"><select id="q-other" aria-label="Autre catégorie"><option value="">Autre…</option>'+rest.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select><span aria-hidden="true"><span class="bub">⋯</span><b>Autre…</b></span></label>':'')}
+function quickAdd(){
+  if(!needAcc())return;const P=qaPrefs(),t=P.t==='rev'?'rev':'dep',acc=S.accounts.some(a=>a.id===P.acc)?P.acc:mainAcc(),td=today(),yd=addDays(td,-1);
+  openModal('Nouvelle opération',
+    '<div class="seg qtype" role="radiogroup" aria-label="Type">'+[['dep','Dépense'],['rev','Rentrée d’argent']].map(([k,l])=>'<label><input type="radio" name="q-type" value="'+k+'"'+(k===t?' checked':'')+'><span>'+l+'</span></label>').join('')+'</div>'+
+    '<label class="qamt"><span class="vh">Montant en euros</span><input id="q-amt" inputmode="decimal" autocomplete="off" placeholder="0,00" size="6" aria-describedby="q-hint"><span class="qeur" aria-hidden="true">€</span></label>'+
+    '<p class="hint m0 qhint" id="q-hint">Tapez le montant, puis touchez une catégorie : c’est enregistré.</p>'+
+    '<div class="qcats" id="q-cats" role="radiogroup" aria-label="Catégorie">'+qaCats(t)+'</div>'+
+    '<div class="qrow"><div class="pills" role="radiogroup" aria-label="Date">'+[[td,'Aujourd’hui'],[yd,'Hier']].map(([d,l],i)=>'<label><input type="radio" name="q-day" value="'+d+'"'+(i===0?' checked':'')+'><span>'+l+'</span></label>').join('')+'<input type="radio" name="q-day" value="other" class="vh" tabindex="-1" aria-hidden="true"><input type="date" id="q-date" class="qdate" value="'+td+'" aria-label="Autre date"></div>'+
+    (S.accounts.length>1?'<div class="pills" role="radiogroup" aria-label="Compte">'+S.accounts.map(a=>'<label><input type="radio" name="q-acc" value="'+esc(a.id)+'"'+(a.id===acc?' checked':'')+'><span>'+esc(a.name)+'</span></label>').join('')+'</div>':'')+'</div>'+
+    '<input id="q-label" maxlength="120" placeholder="Magasin ou note (facultatif)" aria-label="Libellé (facultatif)">'+
+    '<div class="qlinks"><button class="lnk" type="button" data-act="qa-more">Plus d’options (répéter, virement…)</button></div>',
+    ()=>qaSave(),'Ajouter');
+  setTimeout(()=>{const a=$('#q-amt');if(a)a.focus()},60);
+}
+function qaRead(){const tx=val('q-amt').trim(),amt=parseAmount(tx),t=(document.querySelector('[name=q-type]:checked')||{}).value||'dep',
+  cat=(document.querySelector('[name=q-cat]:checked')||{}).value||val('q-other'),dd=(document.querySelector('[name=q-day]:checked')||{}).value,date=dd==='other'?val('q-date'):dd,
+  acc=(document.querySelector('[name=q-acc]:checked')||{}).value||mainAcc();return{tx,amt,t,cat,date,acc,label:val('q-label').trim()}}
+function qaSave(){const q=qaRead();
+  if(!(q.amt>0)){const a=$('#q-amt');if(a){a.focus();a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}return 'Tapez d’abord le montant (ex. 12,50).'}
+  if(!q.cat)return 'Touchez une catégorie.';if(!okd(q.date))return 'Choisissez une date.';
+  lsSet(PFX+'qa',JSON.stringify({t:q.t,acc:q.acc}));
+  const x={id:uid(),date:q.date,label:q.label||catName(q.cat),amount:q.t==='dep'?-r2(q.amt):r2(q.amt),acc:q.acc,cat:q.cat};
+  commit((q.t==='dep'?'Dépense':'Rentrée')+' ajoutée : '+eur(q.amt)+' · '+catName(q.cat),()=>{S.ops.push(x)});
 }
 function recForm(id,preset){
   if(!needAcc())return;closeModal();
@@ -1112,7 +1152,8 @@ function opsCSV(){const rows=[['Date','Libellé','Montant','Catégorie','Compte'
 
 /* ================= événements ================= */
 const A={
-  'op-new':()=>{setMore(false);opForm()},'op-edit':id=>opForm(id),'op-del':id=>{if(!$('#modal').hidden)closeModal();commit('Opération supprimée',()=>removeOp(id))},
+  'op-new':()=>{setMore(false);quickAdd()},
+  'qa-more':()=>{const q=qaRead();closeModal();opForm(null,{t:q.t,amt:q.amt>0?fin(q.amt):'',cat:q.cat,label:q.label,date:q.date,acc:q.acc})},'op-edit':id=>opForm(id),'op-del':id=>{if(!$('#modal').hidden)closeModal();commit('Opération supprimée',()=>removeOp(id))},
   'theme':()=>{if(window.UI)UI.set({theme:UI.dark()?'light':'dark'})},
   'more':()=>setMore(!!$('#more')?.hidden),
   'ops-more':()=>{F.n+=100;rOpsList()},
@@ -1160,6 +1201,9 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 $('#tundo').addEventListener('click',()=>{const f=undoFn;$('#toast').hidden=true;undoFn=null;if(f)f()});
 $('#mbody').addEventListener('change',e=>{
   const id=e.target.id;
+  if(e.target.name==='q-type'){$('#q-cats').innerHTML=qaCats(e.target.value);return}
+  if(e.target.name==='q-cat'||id==='q-other'){if(id==='q-other'&&!e.target.value)return;if(id==='q-other')document.querySelectorAll('[name=q-cat]').forEach(r=>r.checked=false);const r=qaSave();if(typeof r==='string')$('#merr').textContent=r;else if(!$('#modal').hidden)closeModal();return}
+  if(id==='q-date'){const o=document.querySelector('[name=q-day][value=other]');if(o)o.checked=true;return}
   if(e.target.name==='f-type'){const t=e.target.value;$('#r-fcat').hidden=t==='vir';$('#r-acc2').hidden=t!=='vir';$('#l-acc').textContent=t==='vir'?'Depuis le compte':'Compte';if(t!=='vir')$('#f-cat').innerHTML=catOpts(t,t==='rev'?'salaire':(checked('f-credit')?'credits':'courses'));const rc=$('#r-credit');if(rc)rc.hidden=t!=='dep'}
   else if(id==='f-rep')$('#r-rep').hidden=!e.target.checked;
   else if(id==='f-endm'){$('#r-endn').hidden=e.target.value!=='count';$('#r-endd').hidden=e.target.value!=='date'}
