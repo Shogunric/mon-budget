@@ -3,7 +3,7 @@
 'use strict';
 {
 const LIBRE=document.documentElement.getAttribute('data-mode')==='libre',APPN=LIBRE?'Mon budget':'Mes comptes',PFX=LIBRE?'mb-':'mc-';
-const APPV=LIBRE?'2.1.0':'1.7.0';
+const APPV=LIBRE?'2.1.1':'1.7.1';
 /* ================= outils ================= */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
