@@ -2,7 +2,7 @@
    Tout reste sur l'appareil (stockage du navigateur) : rien n'est envoyé sur internet, pas de compte, pas de mot de passe. */
 'use strict';
 {
-const APPV='1.2.0',KEY='mb-data';
+const APPV='1.3.0',KEY='mb-data';
 /* ================= outils ================= */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -105,6 +105,7 @@ const bub=(c,pos)=>'<span class="bub sm'+(pos?' c1':'')+'" aria-hidden="true">'+
 function opRows(L){
   if(!L.length)return '';const t=today(),multi=D.accounts.length>1;let h='<ul class="olist">',last='';
   L.forEach(o=>{if(o.date!==last){last=o.date;h+='<li class="oday">'+esc(dayLabel(o.date))+'</li>'}const c=catOf(o);
+    if(o.plan){h+='<li><button class="omain plan" type="button" data-act="fix-edit" data-id="'+esc(o.plan)+'" aria-label="'+esc((o.label||c.name)+', prévu le '+frD(o.date)+', '+sgn(o.amount)+' : modifier dans Chaque mois')+'">'+bub(c,o.amount>0)+'<span class="otx"><b>'+esc(o.label||c.name)+'</b><small>'+esc(c.name)+(multi?' · '+esc(accName(o.acc)):'')+' · <span class="chip gr">prévu</span></small></span><span class="num">'+sgn(o.amount)+'</span></button></li>';return}
     h+='<li><button class="omain" type="button" data-act="op-edit" data-id="'+esc(o.id)+'">'+bub(c,o.amount>0)+'<span class="otx"><b>'+esc(o.label||c.name)+'</b><small>'+esc(c.name)+(multi?' · '+esc(accName(o.acc)):'')+(o.fix?' · <span class="chip">chaque mois</span>':'')+(o.date>t?' · <span class="chip">à venir</span>':'')+'</small></span><span class="num '+(o.amount>0?'pos':'')+'">'+sgn(o.amount)+'</span></button></li>'});
   return h+'</ul>';
 }
@@ -143,9 +144,12 @@ function rOps(){
   const all=!!Q;$('#o-m').textContent=mLabel(SM);const q=Q.toLowerCase();
   let L=D.ops.filter(o=>all?true:ym(o.date)===SM);if(FC)L=L.filter(o=>o.cat===FC);
   if(q)L=L.filter(o=>((o.label||'')+' '+catOf(o).name+' '+fin(Math.abs(o.amount))).toLowerCase().includes(q));
-  L=sortOps(L);const inc=L.filter(o=>catOf(o).kind==='rev').reduce((s,o)=>s+o.amount,0),dep=-L.filter(o=>catOf(o).kind==='dep').reduce((s,o)=>s+o.amount,0);
-  $('#o-tot').innerHTML=(FC?'<span>Catégorie : <b>'+esc(catName(FC))+'</b> <button class="lnk" type="button" data-act="fc-clear" style="padding:0 0 0 .3rem">✕ retirer</button></span>':'')+(all?'<span>Recherche dans <b>tous les mois</b></span>':'')+'<span>Rentré <b class="pos">'+eur(inc)+'</b></span><span>Dépensé <b>'+eur(dep)+'</b></span><span>'+L.length+' opération'+(L.length>1?'s':'')+'</span>';
-  $('#o-list').innerHTML=L.length?opRows(L):empty(all?'Rien trouvé.':'Aucune opération en '+mLabel(SM)+'. Touchez « + Ajouter » pour en noter une.');
+  const t=today(),PL=all?[]:D.fixes.map(f=>{const d=fixOcc(f,SM);return d&&d>t&&(!FC||f.cat===FC)?{id:'p-'+f.id,date:d,label:f.label,amount:f.type==='dep'?-f.amount:f.amount,cat:f.cat,acc:f.acc,plan:f.id}:null}).filter(Boolean);
+  L=sortOps(L);const RL=L.filter(o=>o.date<=t),inc=RL.filter(o=>catOf(o).kind==='rev').reduce((s,o)=>s+o.amount,0),dep=-RL.filter(o=>catOf(o).kind==='dep').reduce((s,o)=>s+o.amount,0);
+  const plS=r2([...PL,...L.filter(o=>o.date>t)].reduce((s,o)=>s+o.amount,0)),anyPl=PL.length||L.length>RL.length;
+  $('#o-tot').innerHTML=(FC?'<span>Catégorie : <b>'+esc(catName(FC))+'</b> <button class="lnk" type="button" data-act="fc-clear" style="padding:0 0 0 .3rem">✕ retirer</button></span>':'')+(all?'<span>Recherche dans <b>tous les mois</b></span>':'')+'<span>Rentré <b class="pos">'+eur(inc)+'</b></span><span>Dépensé <b>'+eur(dep)+'</b></span><span>'+L.length+' opération'+(L.length>1?'s':'')+'</span>'+(anyPl&&!all?'<span class="gr">Encore prévu : <b>'+sgn(plS)+'</b></span>':'');
+  const LL=PL.length?sortOps([...L,...PL]):L;
+  $('#o-list').innerHTML=LL.length?opRows(LL)+(PL.length?'<p class="hint">Les lignes en gris viennent de « Chaque mois » : elles deviendront de vraies opérations le jour venu, toutes seules. Touchez-en une pour la modifier.</p>':''):empty(all?'Rien trouvé.':SM>ym(t)?'Rien de prévu en '+mLabel(SM)+'. Ajoutez vos dépenses récurrentes (loyer, abonnements…) dans « Chaque mois ».':'Aucune opération en '+mLabel(SM)+'. Touchez « + Ajouter » pour en noter une.');
 }
 function rBudget(){
   const m=SM,cur=ym(today()),fut=m>cur,isCur=m===cur,P=monthPlan(m),buds=budCats(m),B=r2(buds.reduce((s,c)=>s+budOf(c,m),0)),mn=MOIS[+m.slice(5,7)-1];

@@ -8,7 +8,7 @@ Appli de budget simple, installable sur téléphone (et PC) comme une vraie appl
 
 ## Ce qu’elle fait
 - **Accueil** : argent sur les comptes aujourd’hui, ce qui est rentré et sorti ce mois-ci, le budget du mois, ce qui est encore prévu d’ici la fin du mois.
-- **Mes dépenses** : toutes les opérations, mois par mois, avec recherche.
+- **Mes dépenses** : toutes les opérations, mois par mois, avec recherche. Les « Chaque mois » encore à venir y apparaissent **en gris** (même pour les mois suivants) ; ils deviennent de vraies opérations le jour venu.
 - **Budget du mois** : un montant maximum par catégorie (courses, sorties…), barre de progression, « reste » ou « dépassé de ».
   - Case vide = pas de limite ; **0 €** = rien à dépenser dans cette catégorie (ex. restaurants, pellets).
   - Les budgets valent pour **tous les mois** ou pour **un seul mois** (ex. pellets à 0 € en juillet).
