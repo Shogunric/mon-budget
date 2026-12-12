@@ -165,8 +165,9 @@ button.bar{cursor:pointer}button.bar:hover{background:var(--soft)}
 
 <section class="view" id="v-budget" hidden>
   <div class="page">
-    <div class="ph"><h1>Budget du mois</h1><button class="btn" data-act="bud-edit" type="button">Fixer mes budgets</button></div>
+    <div class="ph"><h1>Budget du mois</h1><button class="btn" data-act="bud-edit" type="button" id="bud-btn">Fixer mes budgets</button></div>
     <div class="mnav"><button class="ib" type="button" data-act="m-prev" aria-label="Mois précédent">‹</button><b id="b-m"></b><button class="ib" type="button" data-act="m-next" aria-label="Mois suivant">›</button></div>
+    <div class="callout" id="b-own" hidden style="margin-top:1.1rem"></div>
     <div class="kpis" id="b-sum" style="margin-top:1.1rem"></div>
     <div class="wgrid" style="margin-top:1.25rem">
       <div class="panel"><h2 style="margin-bottom:.7rem">Dépenses par catégorie</h2><div id="b-cats"></div></div>

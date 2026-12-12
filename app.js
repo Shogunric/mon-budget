@@ -2,7 +2,7 @@
    Tout reste sur l'appareil (stockage du navigateur) : rien n'est envoyé sur internet, pas de compte, pas de mot de passe. */
 'use strict';
 {
-const APPV='1.0.0',KEY='mb-data';
+const APPV='1.1.0',KEY='mb-data';
 /* ================= outils ================= */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -35,28 +35,35 @@ const radio=n=>(document.querySelector('[name="'+n+'"]:checked')||{}).value||'';
 function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 
 /* ================= données ================= */
-const DEF_CATS=[['courses','Courses','🛒','dep'],['logement','Logement','🏠','dep'],['factures','Factures et énergie','💡','dep'],['transport','Transport et essence','🚗','dep'],['sorties','Restaurants et sorties','🍽️','dep'],['shopping','Vêtements et shopping','🛍️','dep'],['sante','Santé','💊','dep'],['abonnements','Abonnements','📺','dep'],['cadeaux','Cadeaux','🎁','dep'],['maison','Maison et déco','🪴','dep'],['autres','Autres dépenses','💸','dep'],['salaire','Salaire','💼','rev'],['aides','Aides et remboursements','🤝','rev'],['autresrev','Autres revenus','💶','rev']];
+const DEF_CATS=[['courses','Courses','🛒','dep'],['logement','Logement','🏠','dep'],['factures','Factures et énergie','💡','dep'],['transport','Transport et essence','🚗','dep'],['sorties','Restaurants et sorties','🍽️','dep'],['shopping','Vêtements et shopping','🛍️','dep'],['sante','Santé','💊','dep'],['abonnements','Abonnements','📺','dep'],['cadeaux','Cadeaux','🎁','dep'],['maison','Maison et déco','🪴','dep'],['chauffage','Chauffage (pellets, fioul…)','🔥','dep'],['autres','Autres dépenses','💸','dep'],['salaire','Salaire','💼','rev'],['aides','Aides et remboursements','🤝','rev'],['autresrev','Autres revenus','💶','rev']];
 const KEEP=['autres','autresrev'];
-const EMOJIS=['🛒','🏠','💡','🚗','⛽','🚆','🍽️','☕','🍷','🛍️','💊','🏥','📺','📱','🎁','🪴','🐾','👶','🧸','🎓','✈️','🏋️','💇','🎮','🧾','🐷','💸','💼','🤝','💶'];
+const EMOJIS=['🛒','🏠','💡','🔥','🪵','🚗','⛽','🚆','🍽️','☕','🍷','🛍️','💊','🏥','📺','📱','🎁','🪴','🐾','👶','🧸','🎓','✈️','🏋️','💇','🎮','🧾','🐷','💸','💼','🤝','💶'];
 let D=null,CM={},SM='',FC='',Q='',FK='op';
-function blank(){return{app:'mon-budget',v:1,name:'',accounts:[],cats:DEF_CATS.map(([id,name,ico,kind])=>({id,name,ico,kind,budget:0})),ops:[],fixes:[],skip:{},lastExport:''}}
+function blank(){return{app:'mon-budget',v:2,name:'',accounts:[],cats:DEF_CATS.map(([id,name,ico,kind])=>({id,name,ico,kind,budget:null})),ops:[],fixes:[],skip:{},mbud:{},lastExport:''}}
+const budVal=(v,old)=>v===null||v===undefined||v===''||!Number.isFinite(+v)||+v<0||(old&&+v===0)?null:r2(v);
 const str=(s,n)=>String(s??'').trim().slice(0,n);
 function norm(x){
   if(!x||typeof x!=='object'||!Array.isArray(x.accounts)||!Array.isArray(x.ops))throw new Error('format');
   const o=blank();o.name=str(x.name,40);o.lastExport=okd(x.lastExport)?x.lastExport:'';
   o.accounts=x.accounts.filter(a=>a&&a.id&&Number.isFinite(+a.start)).map(a=>({id:str(a.id,40),name:str(a.name,40)||'Compte',start:r2(a.start),since:okd(a.since)?a.since:'1970-01-01'}));
   if(!o.accounts.length)throw new Error('compte');
-  if(Array.isArray(x.cats)&&x.cats.length){o.cats=x.cats.filter(c=>c&&c.id&&(c.kind==='dep'||c.kind==='rev')).map(c=>({id:str(c.id,40),name:str(c.name,50)||'Catégorie',ico:str(c.ico,8)||'🏷️',kind:c.kind,budget:c.kind==='dep'&&+c.budget>0?r2(c.budget):0}));
-    DEF_CATS.filter(([id])=>KEEP.includes(id)&&!o.cats.some(c=>c.id===id)).forEach(([id,name,ico,kind])=>o.cats.push({id,name,ico,kind,budget:0}))}
+  const v1=!(+x.v>=2);  /* version 1 : un budget à 0 voulait dire « pas de limite » */
+  if(Array.isArray(x.cats)&&x.cats.length){o.cats=x.cats.filter(c=>c&&c.id&&(c.kind==='dep'||c.kind==='rev')).map(c=>({id:str(c.id,40),name:str(c.name,50)||'Catégorie',ico:str(c.ico,8)||'🏷️',kind:c.kind,budget:c.kind==='dep'?budVal(c.budget,v1):null}));
+    DEF_CATS.filter(([id])=>(KEEP.includes(id)||(v1&&id==='chauffage'&&!o.cats.some(c=>/chauff|pellet/i.test(c.name))))&&!o.cats.some(c=>c.id===id)).forEach(([id,name,ico,kind])=>o.cats.splice(id==='chauffage'?Math.max(0,o.cats.findIndex(c=>c.id==='autres')):o.cats.length,0,{id,name,ico,kind,budget:null}))}
   const cids=new Set(o.cats.map(c=>c.id)),aids=new Set(o.accounts.map(a=>a.id)),a0=o.accounts[0].id;
   const fixCat=(c,neg)=>cids.has(c)?c:(neg?'autres':'autresrev');
   o.ops=x.ops.filter(p=>p&&p.id&&okd(p.date)&&Number.isFinite(+p.amount)&&+p.amount!==0).map(p=>{const q={id:str(p.id,80),date:p.date,label:str(p.label,120),amount:r2(p.amount),cat:fixCat(p.cat,+p.amount<0),acc:aids.has(p.acc)?p.acc:a0};if(p.fix)q.fix=str(p.fix,40);return q});
   o.fixes=(Array.isArray(x.fixes)?x.fixes:[]).filter(f=>f&&f.id&&+f.amount>0&&(f.type==='dep'||f.type==='rev')&&okd(f.from)).map(f=>({id:str(f.id,40),label:str(f.label,120),amount:r2(f.amount),type:f.type,cat:fixCat(f.cat,f.type==='dep'),acc:aids.has(f.acc)?f.acc:a0,day:Math.min(31,Math.max(1,parseInt(f.day,10)||+f.from.slice(8))),from:f.from,last:okm(f.last)?f.last:'',active:f.active!==false}));
+  const dcat=new Set(o.cats.filter(c=>c.kind==='dep').map(c=>c.id));
+  if(x.mbud&&typeof x.mbud==='object')Object.keys(x.mbud).filter(okm).forEach(m=>{const q=x.mbud[m],r={};if(q&&typeof q==='object')Object.keys(q).forEach(k=>{if(dcat.has(k))r[k]=budVal(q[k])});if(Object.keys(r).length)o.mbud[m]=r});
   if(x.skip&&typeof x.skip==='object')Object.keys(x.skip).slice(0,5000).forEach(k=>{o.skip[str(k,80)]=1});
   return o;
 }
 const catMap=()=>{CM={};D.cats.forEach(c=>{CM[c.id]=c})};
 const catOf=o=>CM[o.cat]||CM[o.amount<0?'autres':'autresrev']||{name:'Autre',ico:'🏷️',kind:o.amount<0?'dep':'rev'};
+const budOf=(c,m)=>{const q=D.mbud[m];return q&&Object.prototype.hasOwnProperty.call(q,c.id)?q[c.id]:c.budget};
+const hasOwnM=(c,m)=>{const q=D.mbud[m];return !!q&&Object.prototype.hasOwnProperty.call(q,c.id)};
+const budCats=m=>D.cats.filter(c=>c.kind==='dep'&&budOf(c,m)!==null);
 const catName=id=>(CM[id]||{name:'Autre'}).name;
 const accName=id=>(D.accounts.find(a=>a.id===id)||{name:'Compte'}).name;
 let saveFail=false;
@@ -93,11 +100,12 @@ function opRows(L){
   return h+'</ul>';
 }
 function budgetBars(m,limit){
-  const st=monthStats(m),L=D.cats.filter(c=>c.kind==='dep').map(c=>({c,s:Math.max(0,r2(st.by[c.id]||0)),b:c.budget})).filter(x=>x.s>0||x.b>0);
-  L.sort((a,b)=>(b.b>0)-(a.b>0)||(a.b>0?b.s/b.b-a.s/a.b:b.s-a.s));
-  const mx=Math.max(1,...L.filter(x=>!x.b).map(x=>x.s)),R=limit?L.slice(0,limit):L;
-  return R.map(({c,s,b})=>{const p=b?Math.min(1,s/b):s/mx,k=b?(s>b?'over':s>=.85*b?'warn':''):'nob';
-    const right=b?'<span class="num">'+eur0(s)+' / '+eur0(b)+'</span><small'+(s>b?' class="neg">dépassé de '+eur0(s-b):'>reste '+eur0(b-s))+'</small>':'<span class="num">'+eur0(s)+'</span><small>sans budget</small>';
+  const st=monthStats(m),L=D.cats.filter(c=>c.kind==='dep').map(c=>({c,s:Math.max(0,r2(st.by[c.id]||0)),b:budOf(c,m)})).filter(x=>x.s>0||x.b!==null);
+  const key=x=>x.b===null?-1:x.b>0?x.s/x.b:(x.s>0?99:0);
+  L.sort((a,b)=>(b.b!==null)-(a.b!==null)||(a.b!==null?key(b)-key(a):b.s-a.s));
+  const mx=Math.max(1,...L.filter(x=>x.b===null).map(x=>x.s)),R=limit?L.slice(0,limit):L;
+  return R.map(({c,s,b})=>{const p=b===null?s/mx:b>0?Math.min(1,s/b):(s>0?1:0),k=b===null?'nob':(s>b?'over':b>0&&s>=.85*b?'warn':'');
+    const right=b===null?'<span class="num">'+eur0(s)+'</span><small>pas de limite</small>':'<span class="num">'+eur0(s)+' / '+eur0(b)+'</span><small'+(s>b?' class="neg">dépassé de '+eur0(s-b):b===0?'>rien dépensé 👍':'>reste '+eur0(b-s))+'</small>';
     return '<button class="bar" type="button" data-act="cat-ops" data-id="'+esc(c.id)+'" data-m="'+m+'"><span class="bl">'+bub(c)+'<span class="t">'+esc(c.name)+'</span></span><span class="bt"><i class="'+k+'" style="width:'+(p*100).toFixed(1)+'%"></i></span><span class="bv">'+right+'</span></button>'}).join('');
 }
 function rHome(){
@@ -109,8 +117,8 @@ function rHome(){
   $('#h-sub').innerHTML=up.length?'Après ce qui est encore prévu ce mois-ci : <b class="'+cls(tot+upSum)+'">'+eur(tot+upSum)+'</b> fin '+MOIS[+m.slice(5,7)-1]+'.':'Rien d’autre de prévu d’ici la fin du mois.';
   $('#h-kpis').innerHTML=kpi('Rentré ce mois',eur(st.inc),'salaire, aides…','pos','💶')+kpi('Dépensé ce mois',eur(st.dep),'toutes catégories','neg','🛒')+kpi('Différence',(st.inc-st.dep>=0?'+':'')+eur(st.inc-st.dep),st.inc-st.dep>=0?'il en reste':'plus dépensé que rentré','brand','⚖️');
   $('#h-bt').textContent='Budget de '+MOIS[+m.slice(5,7)-1];
-  const buds=D.cats.filter(c=>c.kind==='dep'&&c.budget>0),bars=budgetBars(m,5);
-  if(buds.length){const B=buds.reduce((s,c)=>s+c.budget,0),S=buds.reduce((s,c)=>s+Math.max(0,st.by[c.id]||0),0);
+  const buds=budCats(m),bars=budgetBars(m,5);
+  if(buds.length){const B=buds.reduce((s,c)=>s+budOf(c,m),0),S=buds.reduce((s,c)=>s+Math.max(0,st.by[c.id]||0),0);
     $('#h-budget').innerHTML='<p class="sub" style="margin:0 0 .6rem">Dépensé <b>'+eur0(S)+'</b> sur <b>'+eur0(B)+'</b> prévus · '+(S<=B?'il reste <b>'+eur0(B-S)+'</b>':'<b class="neg">dépassé de '+eur0(S-B)+'</b>')+'</p><div>'+bars+'</div>'}
   else $('#h-budget').innerHTML=(bars?'<div>'+bars+'</div>':empty('Aucune dépense ce mois-ci pour l’instant.'))+'<p class="hint">Fixez un montant par catégorie (courses, sorties…) pour voir ce qu’il vous reste. <button class="lnk" type="button" data-act="bud-edit">Fixer mes budgets</button></p>';
   $('#h-accs').innerHTML=D.accounts.map(a=>{const b=accBal(a);return '<button class="row" type="button" data-act="acc-edit" data-id="'+esc(a.id)+'"><span class="rl"><span class="bub sm c1" aria-hidden="true">🏦</span><span><b>'+esc(a.name)+'</b><small>aujourd’hui</small></span></span><span class="r num '+cls(b)+'">'+eur(b)+'</span></button>'}).join('');
@@ -127,11 +135,14 @@ function rOps(){
   $('#o-list').innerHTML=L.length?opRows(L):empty(all?'Rien trouvé.':'Aucune opération en '+mLabel(SM)+'. Touchez « + Ajouter » pour en noter une.');
 }
 function rBudget(){
-  const m=SM,st=monthStats(m),buds=D.cats.filter(c=>c.kind==='dep'&&c.budget>0),B=buds.reduce((s,c)=>s+c.budget,0),SB=buds.reduce((s,c)=>s+Math.max(0,st.by[c.id]||0),0),hors=r2(st.dep-SB);
+  const m=SM,st=monthStats(m),buds=budCats(m),B=buds.reduce((s,c)=>s+budOf(c,m),0),SB=buds.reduce((s,c)=>s+Math.max(0,st.by[c.id]||0),0),hors=r2(st.dep-SB);
   $('#b-m').textContent=mLabel(m);
-  $('#b-sum').innerHTML=kpi('Budget prévu',B?eur0(B):'—',B?'pour '+buds.length+' catégorie'+(buds.length>1?'s':''):'pas encore fixé','acc','🎯')+kpi('Dépensé',eur(st.dep),hors>0.005&&B?'dont '+eur0(hors)+' hors budget':'ce mois-ci','neg','🛒')+(B?kpi(SB<=B?'Reste dans le budget':'Budget dépassé',eur(Math.abs(B-SB)),SB<=B?'à dépenser d’ici la fin du mois':'de plus que prévu',SB<=B?'brand':'neg',SB<=B?'👍':'⚠️'):kpi('Reste dans le budget','—','fixez vos budgets','brand','👍'));
+  $('#b-sum').innerHTML=kpi('Budget prévu',buds.length?eur0(B):'—',buds.length?'pour '+buds.length+' catégorie'+(buds.length>1?'s':''):'pas encore fixé','acc','🎯')+kpi('Dépensé',eur(st.dep),hors>0.005&&buds.length?'dont '+eur0(hors)+' hors budget':'ce mois-ci','neg','🛒')+(buds.length?kpi(SB<=B?'Reste dans le budget':'Budget dépassé',eur(Math.abs(B-SB)),SB<=B?'à dépenser d’ici la fin du mois':'de plus que prévu',SB<=B?'brand':'neg',SB<=B?'👍':'⚠️'):kpi('Reste dans le budget','—','fixez vos budgets','brand','👍'));
   const bars=budgetBars(m);
-  $('#b-cats').innerHTML=(bars||empty('Aucune dépense en '+mLabel(m)+'.'))+(B?'':'<p class="hint">Touchez « Fixer mes budgets » pour décider combien vous voulez dépenser au maximum dans chaque catégorie.</p>');
+  const own=D.mbud[m]?Object.keys(D.mbud[m]).length:0;$('#b-own').hidden=!own;
+  if(own)$('#b-own').innerHTML='📌 <b>'+mLabel(m)+'</b> a des budgets rien qu’à lui ('+own+' catégorie'+(own>1?'s':'')+'). Les autres mois gardent vos budgets habituels. <button class="lnk" type="button" data-act="bud-reset">Revenir aux budgets habituels</button>';
+  $('#bud-btn').textContent='Budgets de '+MOIS[+m.slice(5,7)-1];
+  $('#b-cats').innerHTML=(bars||empty('Aucune dépense en '+mLabel(m)+'.'))+(buds.length?'':'<p class="hint">Touchez « Fixer mes budgets » pour décider combien vous voulez dépenser au maximum dans chaque catégorie.</p>');
   const cur=m===ym(today()),up=cur?upcomingMonth():[],upS=r2(up.reduce((s,x)=>s+x.amount,0));
   $('#b-eq').innerHTML='<div class="eq"><div><span>Rentré</span><b class="num pos">'+sgn(st.inc)+'</b></div><div><span>Dépensé</span><b class="num">'+sgn(-st.dep)+'</b></div>'+(cur&&up.length?'<div><span>Encore prévu ce mois<small>« Chaque mois » et opérations à venir</small></span><b class="num">'+sgn(upS)+'</b></div>':'')+'<div class="tot"><span>'+(cur?'Différence prévue fin du mois':'Différence du mois')+'</span><b class="num '+cls(st.inc-st.dep+upS)+'">'+sgn(st.inc-st.dep+upS)+'</b></div></div><p class="hint">Positif : vous avez gagné plus que dépensé ce mois-là, l’argent en plus reste sur vos comptes.</p>';
 }
@@ -148,7 +159,7 @@ function rReg(){
   const u=UI.get();$('#s-theme').innerHTML=segH('s-theme',[['auto','Automatique'],['light','Clair'],['dark','Sombre']],u.theme);$('#s-size').innerHTML=segH('s-size',[['n','Normal'],['l','Grand'],['xl','Très grand']],u.size);
   if(document.activeElement!==$('#s-name'))$('#s-name').value=D.name;
   $('#s-accs').innerHTML=D.accounts.map(a=>{const b=accBal(a);return '<button class="row" type="button" data-act="acc-edit" data-id="'+esc(a.id)+'"><span class="rl"><span class="bub sm c1" aria-hidden="true">🏦</span><span><b>'+esc(a.name)+'</b><small>Toucher pour modifier</small></span></span><span class="r num '+cls(b)+'">'+eur(b)+'</span></button>'}).join('');
-  const crow=c=>'<button class="row" type="button" data-act="cat-edit" data-id="'+esc(c.id)+'"><span class="rl">'+bub(c,c.kind==='rev')+'<span><b>'+esc(c.name)+'</b>'+(c.kind==='dep'&&c.budget?'<small>budget '+eur0(c.budget)+' par mois</small>':'')+'</span></span><span class="r" aria-hidden="true">›</span></button>';
+  const crow=c=>'<button class="row" type="button" data-act="cat-edit" data-id="'+esc(c.id)+'"><span class="rl">'+bub(c,c.kind==='rev')+'<span><b>'+esc(c.name)+'</b>'+(c.kind==='dep'&&c.budget!==null?'<small>'+(c.budget===0?'budget 0 € (rien à dépenser)':'budget '+eur0(c.budget)+' par mois')+'</small>':'')+'</span></span><span class="r" aria-hidden="true">›</span></button>';
   $('#s-cats').innerHTML='<h3 class="gh">Dépenses</h3>'+D.cats.filter(c=>c.kind==='dep').map(crow).join('')+'<h3 class="gh">Revenus</h3>'+D.cats.filter(c=>c.kind==='rev').map(crow).join('');
   $('#s-last').textContent=D.lastExport?'Dernière sauvegarde : le '+frD(D.lastExport)+'.':'Aucune sauvegarde pour l’instant.';
   $('#ver').textContent='Mon budget · version '+APPV;
@@ -213,27 +224,37 @@ function accForm(id){
       commit(a?'Compte modifié':'Compte ajouté',()=>{if(a)Object.assign(a,{name,start:r2(amt),since:d});else D.accounts.push({id:uid(),name,start:r2(amt),since:d})})},
     {focus:'#f-name',del:a&&D.accounts.length>1?()=>{if(D.ops.some(o=>o.acc===a.id)||D.fixes.some(f=>f.acc===a.id)){toast('Ce compte a des opérations : il ne peut pas être supprimé.');return}commit('Compte supprimé',()=>{D.accounts=D.accounts.filter(x=>x.id!==a.id)})}:null});
 }
-function catForm(id){
-  const c=id?CM[id]:null;if(id&&!c)return;const ico=c?c.ico:'🏷️';
+function catForm(id,opt){
+  opt=opt||{};const c=id?CM[id]:null;if(id&&!c)return;const ico=c?c.ico:'🏷️';
   openModal(c?'Modifier la catégorie':'Nouvelle catégorie',
-    (c?'':typeSeg('dep','f-kind',['Pour les dépenses','Pour les rentrées d’argent']))+
+    (c||opt.kind?'':typeSeg('dep','f-kind',['Pour les dépenses','Pour les rentrées d’argent']))+
     '<div class="frow"><label for="f-name">Nom</label><input id="f-name" maxlength="50" placeholder="ex. Animaux" value="'+(c?esc(c.name):'')+'"></div>'+
     '<div class="frow"><span class="lbl">Image</span><div class="emo" role="radiogroup" aria-label="Image">'+(EMOJIS.includes(ico)?EMOJIS:[ico,...EMOJIS]).map(e=>'<label><input type="radio" name="f-ico" value="'+esc(e)+'"'+(e===ico?' checked':'')+'><span>'+esc(e)+'</span></label>').join('')+'</div></div>'+
     (c&&KEEP.includes(c.id)?'<p class="hint m0">Cette catégorie ne peut pas être supprimée : elle accueille les opérations des catégories supprimées.</p>':''),
     ()=>{const name=str(val('f-name'),50);if(!name)return 'Donnez un nom à la catégorie.';const ic=radio('f-ico')||'🏷️';
-      commit(c?'Catégorie modifiée':'Catégorie ajoutée',()=>{if(c)Object.assign(c,{name,ico:ic});else D.cats.push({id:uid(),name,ico:ic,kind:radio('f-kind')||'dep',budget:0})})},
-    {focus:'#f-name',del:c&&!KEEP.includes(c.id)?()=>{const to=c.kind==='dep'?'autres':'autresrev',n=D.ops.filter(o=>o.cat===c.id).length;commit('Catégorie supprimée'+(n?' ('+n+' opération'+(n>1?'s':'')+' rangée'+(n>1?'s':'')+' dans « '+catName(to)+' »)':''),()=>{D.ops.forEach(o=>{if(o.cat===c.id)o.cat=to});D.fixes.forEach(f=>{if(f.cat===c.id)f.cat=to});D.cats=D.cats.filter(x=>x.id!==c.id)})}:null});
+      const nid=uid();commit(c?'Catégorie modifiée':'Catégorie ajoutée',()=>{if(c)Object.assign(c,{name,ico:ic});else{const k=opt.kind||radio('f-kind')||'dep';D.cats.splice(k==='dep'?Math.max(0,D.cats.findIndex(x=>x.id==='autres')):D.cats.length,0,{id:nid,name,ico:ic,kind:k,budget:null})}});
+      if(opt.after)setTimeout(()=>opt.after(c?c.id:nid),0)},
+    {focus:'#f-name',del:c&&!KEEP.includes(c.id)?()=>{const to=c.kind==='dep'?'autres':'autresrev',n=D.ops.filter(o=>o.cat===c.id).length;commit('Catégorie supprimée'+(n?' ('+n+' opération'+(n>1?'s':'')+' rangée'+(n>1?'s':'')+' dans « '+catName(to)+' »)':''),()=>{D.ops.forEach(o=>{if(o.cat===c.id)o.cat=to});D.fixes.forEach(f=>{if(f.cat===c.id)f.cat=to});D.cats=D.cats.filter(x=>x.id!==c.id);Object.keys(D.mbud).forEach(m=>{delete D.mbud[m][c.id];if(!Object.keys(D.mbud[m]).length)delete D.mbud[m]})})}:null});
 }
-function budForm(){
-  const L=D.cats.filter(c=>c.kind==='dep');
-  openModal('Mes budgets du mois',
-    '<p class="hint m0">Combien voulez-vous dépenser <b>au maximum</b> chaque mois dans chaque catégorie ? Laissez vide quand vous ne voulez pas de limite. Le chiffre gris est ce que vous avez dépensé en moyenne ces 3 derniers mois.</p><div>'+
-    L.map(c=>{const a=avg3(c.id);return '<div class="frow2"><label for="b-'+esc(c.id)+'">'+bub(c)+'<span>'+esc(c.name)+(a>=1?'<small class="hint" style="display:block;margin:0">moy. '+eur0(a)+'</small>':'')+'</span></label><input id="b-'+esc(c.id)+'" data-bud="'+esc(c.id)+'" inputmode="decimal" autocomplete="off" placeholder="—" value="'+(c.budget?esc(fin(c.budget)):'')+'"></div>'}).join('')+'</div>',
-    ()=>{const vals={};for(const i of document.querySelectorAll('[data-bud]')){const s=i.value.trim();if(!s){vals[i.dataset.bud]=0;continue}const a=parseAmount(s);if(!(a>=0))return 'Budget « '+catName(i.dataset.bud)+' » : tapez un nombre (ex. 300), ou laissez vide.';vals[i.dataset.bud]=r2(a)}
-      commit('Budgets enregistrés',()=>{D.cats.forEach(c=>{if(c.id in vals)c.budget=vals[c.id]})})},{focus:'#mbody input'});
+const bfmt=v=>v===null||v===undefined?'':fin(v);
+function scopeHint(sc,m){const others=Object.keys(D.mbud).filter(x=>x!==m).sort();return sc==='month'?'Ces montants ne valent que pour <b>'+mLabel(m)+'</b>. Les autres mois gardent vos budgets habituels.':'Ces montants deviennent vos <b>budgets habituels</b>, pour tous les mois.'+(others.length?' Les mois réglés à part ('+others.slice(0,3).map(mLabel).join(', ')+(others.length>3?'…':'')+') gardent leurs propres montants.':'')}
+function budForm(m,keep){
+  m=m||SM;const L=D.cats.filter(c=>c.kind==='dep'),own=!!D.mbud[m],sc=keep?keep.sc:(own?'month':'all');
+  openModal('Budgets de '+mLabel(m),
+    '<div class="frow"><span class="lbl">Ces montants valent pour :</span><div class="seg" role="radiogroup" aria-label="Pour quels mois ?">'+[['all','Tous les mois'],['month','Seulement '+mLabel(m)]].map(([k,l])=>'<label><input type="radio" name="b-scope" value="'+k+'"'+(k===sc?' checked':'')+'><span>'+l+'</span></label>').join('')+'</div><p class="hint m0" id="b-sh">'+scopeHint(sc,m)+'</p></div>'+
+    '<div class="callout info"><p class="m0" style="font-size:.92rem">Combien dépenser <b>au maximum</b> dans chaque catégorie ?<br>• <b>Case vide</b> = pas de limite (illimité).<br>• <b>0</b> = je ne veux rien dépenser (ex. restaurants ou pellets ce mois-ci).</p></div><div>'+
+    L.map(c=>{const a=avg3(c.id),cur=keep&&c.id in keep.vals?keep.vals[c.id]:bfmt(budOf(c,m)),note=hasOwnM(c,m)?'📌 ce mois-ci · d’habitude '+(c.budget===null?'pas de limite':eur0(c.budget)):(a>=1?'moy. '+eur0(a):'');
+      return '<div class="frow2"><label for="b-'+esc(c.id)+'">'+bub(c)+'<span>'+esc(c.name)+(note?'<small class="hint" style="display:block;margin:0">'+note+'</small>':'')+'</span></label><input id="b-'+esc(c.id)+'" data-bud="'+esc(c.id)+'" inputmode="decimal" autocomplete="off" placeholder="illimité" value="'+esc(cur)+'"></div>'}).join('')+'</div>'+
+    '<button class="btn sm ghost" type="button" data-act="bud-newcat" data-m="'+m+'">+ Nouvelle catégorie (ex. Pellets)</button>',
+    ()=>{const vals={};for(const i of document.querySelectorAll('[data-bud]')){const t=i.value.trim();if(!t){vals[i.dataset.bud]=null;continue}const a=parseAmount(t);if(!(a>=0))return 'Budget « '+catName(i.dataset.bud)+' » : tapez un nombre (ex. 300 ou 0), ou laissez vide.';vals[i.dataset.bud]=r2(a)}
+      const scope=radio('b-scope')||'all';
+      commit(scope==='month'?'Budgets de '+mLabel(m)+' enregistrés':'Budgets habituels enregistrés',()=>{
+        if(scope==='all'){D.cats.forEach(c=>{if(c.id in vals)c.budget=vals[c.id]});delete D.mbud[m]}
+        else{const q={};D.cats.forEach(c=>{if(c.id in vals&&vals[c.id]!==c.budget)q[c.id]=vals[c.id]});if(Object.keys(q).length)D.mbud[m]=q;else delete D.mbud[m]}})},{focus:'#mbody input[data-bud]'});
 }
+function budKeep(){const vals={};document.querySelectorAll('[data-bud]').forEach(i=>{vals[i.dataset.bud]=i.value});return{sc:radio('b-scope')||'all',vals}}
 /* ---- sauvegarde ---- */
-function doExport(){const t=today();D.lastExport=t;save();download('mon-budget-sauvegarde-'+t+'.json',JSON.stringify({app:'mon-budget',v:1,exported:new Date().toISOString(),data:D},null,1));render();toast('Sauvegarde téléchargée. Gardez le fichier en lieu sûr.')}
+function doExport(){const t=today();D.lastExport=t;save();download('mon-budget-sauvegarde-'+t+'.json',JSON.stringify({app:'mon-budget',v:2,exported:new Date().toISOString(),data:D},null,1));render();toast('Sauvegarde téléchargée. Gardez le fichier en lieu sûr.')}
 async function readBackup(file){
   if(!file)return null;if(file.size>20e6)throw new Error('Ce fichier est trop gros pour être une sauvegarde de Mon budget.');
   let j;try{j=JSON.parse(await file.text())}catch(e){throw new Error('Ce fichier n’est pas une sauvegarde de Mon budget.')}
@@ -267,11 +288,14 @@ $('#skip').addEventListener('click',()=>$('#main').focus());
 $('#o-q').addEventListener('input',e=>{Q=e.target.value.trim();rOps()});
 $('#s-name').addEventListener('change',e=>{D.name=str(e.target.value,40);save();toast('Prénom enregistré')});
 document.addEventListener('change',e=>{const t=e.target;
-  if(t.name==='s-theme')UI.set({theme:t.value});else if(t.name==='s-size')UI.set({size:t.value});
+  if(t.name==='b-scope'){const h=$('#b-sh');if(h)h.innerHTML=scopeHint(t.value,$('[data-act=bud-newcat]')?$('[data-act=bud-newcat]').dataset.m:SM)}
+  else if(t.name==='s-theme')UI.set({theme:t.value});else if(t.name==='s-size')UI.set({size:t.value});
   else if(t.name==='f-type'){const s=$('#f-cat');if(s)s.innerHTML=catOpts(t.value,FK==='fix'?(t.value==='dep'?'logement':'salaire'):DEFCAT[t.value])}});
 const ACTS={
   'op-new':()=>{setMore(false);opForm()},'op-edit':id=>opForm(id),'fix-new':()=>fixForm(),'fix-edit':id=>fixForm(id),
-  'acc-new':()=>accForm(),'acc-edit':id=>accForm(id),'cat-new':()=>catForm(),'cat-edit':id=>catForm(id),'bud-edit':()=>budForm(),
+  'acc-new':()=>accForm(),'acc-edit':id=>accForm(id),'cat-new':()=>catForm(),'cat-edit':id=>catForm(id),'bud-edit':()=>budForm(SM),
+  'bud-newcat':(id,el)=>{const m=el.dataset.m,k=budKeep();closeModal();catForm(null,{kind:'dep',after:()=>budForm(m,k)})},
+  'bud-reset':()=>{const m=SM;closeModal();commit('Budgets habituels remis pour '+mLabel(m),()=>{delete D.mbud[m]})},
   'cat-ops':(id,el)=>{FC=id;SM=el.dataset.m||SM;Q='';$('#o-q').value='';location.hash='#depenses';render()},'fc-clear':()=>{FC='';rOps()},
   'm-prev':()=>{SM=addM(SM,-1);render()},'m-next':()=>{SM=addM(SM,1);render()},
   'm-close':()=>closeModal(),'more':()=>setMore($('#more').hidden),'theme':()=>{UI.set({theme:UI.dark()?'light':'dark'})},
