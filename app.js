@@ -3,7 +3,7 @@
 'use strict';
 {
 const LIBRE=document.documentElement.getAttribute('data-mode')==='libre',APPN=LIBRE?'Mon budget':'Mes comptes',PFX=LIBRE?'mb-':'mc-';
-const APPV=LIBRE?'2.1.1':'1.7.1';
+const APPV=LIBRE?'2.2.0':'1.8.0';
 /* ================= outils ================= */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -167,7 +167,7 @@ function norm(o){
     rules:Array.isArray(o.rules)?o.rules.filter(r=>r&&r.kw&&r.cat).map(r=>({kw:str(r.kw),cat:str(r.cat),...U(r)})):clone(DEF_RULES),
     ops:arr(o.ops).filter(x=>x&&x.id&&okd(x.date)).map(x=>{const r={id:str(x.id),date:x.date,label:str(x.label),amount:r2(n(x.amount)),acc:str(x.acc),cat:str(x.cat)||'divers'};if(x.link)r.link=str(x.link);if(x.note)r.note=str(x.note);if(x.rec)r.rec=str(x.rec);if(ts(x.u))r.u=ts(x.u);return r}),
     recs:arr(o.recs).filter(r=>r&&r.id).map(r=>({id:str(r.id),label:str(r.label),amount:Math.abs(r2(n(r.amount))),type:['dep','rev','vir'].includes(r.type)?r.type:'dep',cat:str(r.cat)||'divers',acc:str(r.acc),to:str(r.to),day:Math.min(31,Math.max(1,Math.round(n(r.day))||1)),every:[1,3,6,12].includes(+r.every)?+r.every:1,start:okm(r.start)?r.start:ym(today()),end:okm(r.end)?r.end:'',credit:!!r.credit,done:okm(r.done)?r.done:'',active:r.active!==false,...(n(r.capital)>0?{capital:r2(n(r.capital))}:{}),...(over(r.over)?{over:over(r.over)}:{}),...U(r)})),
-    prefs:{autolock:[1,5,15,30].includes(+P.autolock)?+P.autolock:5,lastExport:str(P.lastExport),...(P.name?{name:str(P.name).slice(0,40)}:{}),...(mbud(P.mbud)?{mbud:mbud(P.mbud)}:{}),...U(P),...(sy?{sync:{owner:str(sy.owner),repo:str(sy.repo),token:str(sy.token),path:str(sy.path)||'mes-comptes.json'}}:{})},
+    prefs:{autolock:[1,5,15,30].includes(+P.autolock)?+P.autolock:5,lastExport:str(P.lastExport),...(Array.isArray(P.notDup)&&P.notDup.length?{notDup:P.notDup.filter(x=>typeof x==='string').slice(-500)}:{}),...(P.name?{name:str(P.name).slice(0,40)}:{}),...(mbud(P.mbud)?{mbud:mbud(P.mbud)}:{}),...U(P),...(sy?{sync:{owner:str(sy.owner),repo:str(sy.repo),token:str(sy.token),path:str(sy.path)||'mes-comptes.json'}}:{})},
     gone:Object.fromEntries(Object.entries(o.gone&&typeof o.gone==='object'?o.gone:{}).filter(([k,v])=>k.includes(':')&&ts(v)).map(([k,v])=>[k,ts(v)]))};
   if(!s.cats.length)s.cats=clone(DEF_CATS).map(c=>({...c,budget:null}));
   for(const id of ENSURE)if(!s.cats.some(c=>c.id===id))s.cats.push({...clone(DEF_CATS.find(c=>c.id===id)),budget:null});
@@ -176,7 +176,7 @@ function norm(o){
 
 /* ================= état ================= */
 let S=null,CM={},V=null,dataKey=null,USER='',lastAct=Date.now(),pendingSave=null,saving=Promise.resolve(),saveErr=false;
-const F={q:'',acc:'',cat:'',m:'',n:100};
+const F={q:'',acc:'',cat:'',m:'',n:100,dup:false};
 let BM=ym(today()),imp=null,histData=[],geo=null;
 const catMap=()=>Object.fromEntries(S.cats.map(c=>[c.id,c]));
 const kindOf=id=>(CM[id]||{kind:'dep'}).kind;
@@ -633,6 +633,7 @@ function render(){
   document.querySelectorAll('[data-nav]').forEach(a=>{const on=a.dataset.nav===v;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   const mb=$('#more-btn');if(mb)mb.classList.toggle('on',['recurrentes','credits','importer','reglages'].includes(v));
   document.title=({accueil:'Accueil',operations:'Opérations',recurrentes:'Récurrentes',credits:'Mes crédits',budget:'Budget',importer:'Importer un relevé',reglages:'Réglages'})[v]+' · '+APPN;updTheme();
+  if(v!=='operations')F.dup=false;
   ({accueil:rHome,operations:rOps,recurrentes:rRec,credits:rCredits,budget:rBudget,importer:rImport,reglages:rReg})[v]();
   if(v!==lastView){lastView=v;const sec=$('#v-'+v);if(sec&&!reduceMotion()){sec.classList.remove('anim');void sec.offsetWidth;sec.classList.add('anim');clearTimeout(animT);animT=setTimeout(()=>sec.classList.remove('anim'),1400)}if(v==='accueil')countUp($('#h-total'),sumB(balances(today())))}
 }
@@ -644,12 +645,37 @@ function countUp(el,to){if(!el||reduceMotion())return;const id=Math.random(),t0=
 /* anneau : part du budget du mois utilisée */
 function ring(p,over){const v=Math.max(0,Math.min(1,p))*100;return '<svg class="ring'+(over?' over':'')+'" viewBox="0 0 36 36" aria-hidden="true"><circle class="rt" cx="18" cy="18" r="15.9" pathLength="100"/><circle class="rv" cx="18" cy="18" r="15.9" pathLength="100" stroke-dasharray="'+v.toFixed(1)+' 100"/></svg>'}
 const byDateDesc=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
-function opRows(L,full){
-  let h='<ul class="olist">',last='';const multi=S.accounts.length>1;
+/* ---- anti-doublons ---- */
+const normL=s=>nl(String(s||'')).replace(/[^A-Z0-9]/g,'');
+function simLabel(a,b){const x=normL(a),y=normL(b);return !!x&&!!y&&(x===y||(x.length>3&&y.includes(x))||(y.length>3&&x.includes(y)))}
+const dDiff=(a,b)=>Math.abs((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
+/* opérations qui ressemblent à x : même compte, même montant, à 3 jours près (et même libellé pour les petits montants) */
+function dupOps(x,exceptId){return S.ops.filter(o=>o.id!==exceptId&&o.acc===x.acc&&Math.abs(o.amount-x.amount)<0.005&&dDiff(o.date,x.date)<=3&&(Math.abs(x.amount)>=10||simLabel(o.label,x.label)))}
+/* récurrente qui ajoutera déjà cette opération */
+function dupRecFor(x){return upcoming(addDays(x.date,-4),addDays(x.date,4)).filter(u=>u.r.type!=='vir'&&u.r.acc===x.acc&&Math.abs((u.r.type==='dep'?-u.a:u.a)-x.amount)<0.005)}
+/* récurrentes en double : même type, même compte, même montant (à 1 % près), même jour (à 3 jours près) ou même nom */
+function isRecDup(a,b){if(a.id===b.id||a.type!==b.type||a.acc!==b.acc||(a.type==='vir'&&a.to!==b.to)||a.every!==b.every)return false;const cur=ym(today());if((a.end&&a.end<cur)||(b.end&&b.end<cur))return false;
+  return Math.abs(a.amount-b.amount)<=Math.max(0.01,a.amount*0.01)&&(Math.abs(a.day-b.day)<=3||simLabel(a.label,b.label))}
+function recDups(){const L=S.recs.filter(r=>r.active),out=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(isRecDup(L[i],L[j]))out.push([L[i],L[j]]);return out}
+function dupPairs(){const ign=new Set(S.prefs.notDup||[]),by={},out=[];S.ops.forEach((o,i)=>{const k=o.acc+'|'+Math.round(o.amount*100);(by[k]||(by[k]=[])).push(o)});
+  Object.values(by).forEach(L=>{if(L.length<2)return;L.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length&&dDiff(L[i].date,L[j].date)<=3;j++){const a=L[i],b=L[j];if(Math.abs(a.amount)<10&&!simLabel(a.label,b.label))continue;const key=[a.id,b.id].sort().join('|');if(!ign.has(key))out.push({a,b,key})}});return out}
+const opLine=o=>'« '+o.label+' » '+sgn(o.amount)+' le '+frD(o.date)+(S.accounts.length>1?' sur '+accName(o.acc):'');
+const recLine=r=>'« '+recLabel(r)+' » '+eur(r.amount)+' le '+r.day+(r.every===1?' de chaque mois':'')+(S.accounts.length>1?' ('+accName(r.acc)+')':'');
+let DUPOK='';
+/* renvoie un avertissement la première fois ; la 2e fois (même saisie), on laisse passer */
+function dupCheck(sig,x,again){const D1=dupOps(x),D2=dupRecFor(x);if(!D1.length&&!D2.length){DUPOK='';return null}if(DUPOK===sig)return null;DUPOK=sig;
+  return '⚠️ '+(D1.length?'Déjà notée ? '+opLine(D1[0])+'.':'La récurrente « '+recLabel(D2[0].r)+' » ajoutera déjà '+sgn(D2[0].r.type==='dep'?-D2[0].a:D2[0].a)+' le '+frD(D2[0].d)+' : inutile de la noter.')+' '+again}
+function recDupCheck(sig,x,again){const D=S.recs.filter(r=>r.active&&isRecDup(r,x));if(!D.length){DUPOK='';return null}if(DUPOK===sig)return null;DUPOK=sig;return '⚠️ Une récurrente semblable existe déjà : '+recLine(D[0])+'. '+again}
+/* solde du compte après chaque opération (et après chaque récurrente à venir jusqu'à « upTo ») */
+function runBal(acc,upTo){const it=[];S.ops.forEach((o,i)=>{if(o.acc===acc)it.push({k:o.id,d:o.date,v:o.amount,i})});
+  upcoming(today(),upTo,true).forEach(x=>{const v=x.r.type==='vir'?(x.r.acc===acc?-x.a:x.r.to===acc?x.a:0):x.r.acc===acc?(x.r.type==='dep'?-x.a:x.a):0;if(x.r.acc===acc||(x.r.type==='vir'&&x.r.to===acc))it.push({k:'p-'+x.r.id+'-'+x.m,d:x.d,v,i:1e9})});
+  it.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.i-b.i);let b=(S.accounts.find(a=>a.id===acc)||{}).initial||0;const M={};it.forEach(e=>{b+=e.v;M[e.k]=r2(b)});return M}
+function opRows(L,full,bal){
+  let h='<ul class="olist">',last='';const multi=S.accounts.length>1;const B=k=>bal&&bal[k]!==undefined?'<small class="bal">solde '+eur(bal[k])+'</small>':'';
   L.forEach(o=>{if(o.date!==last){last=o.date;h+='<li class="oday">'+dayLabel(o.date)+'</li>'}
     const meta=[catName(o.cat)];if(full||multi)meta.push(accName(o.acc));
-    if(o.plan){h+='<li class="orow plan"><button class="omain" type="button" data-act="rec-month" data-id="'+esc(o.plan)+'" data-m="'+esc(o.m)+'" title="Changer le montant">'+catIco(o.cat)+'<span class="otx"><b>'+esc(o.label)+'</b><small><span class="chip gr">prévu'+(o.own?' · ce mois-ci':'')+'</span> '+esc(meta.join(' · '))+'</small></span><span class="num">'+(o.amount?sgn(o.amount):'0 €')+'</span></button></li>';return}
-    h+='<li class="orow"><button class="omain" type="button" data-act="op-edit" data-id="'+esc(o.id)+'" title="Modifier">'+catIco(o.cat)+'<span class="otx"><b>'+esc(o.label)+'</b><small>'+(o.date>today()?'<span class="chip plan">📌 prévue</span> ':'')+(o.rec?'<span class="chip rec">'+ICON_R+' auto</span> ':'')+esc(meta.join(' · '))+'</small>'+(o.note?'<small class="note">'+esc(o.note)+'</small>':'')+'</span><span class="num '+cls(o.amount)+'">'+sgn(o.amount)+'</span></button><button class="ib" type="button" data-act="op-del" data-id="'+esc(o.id)+'" aria-label="Supprimer « '+esc(o.label)+' »" title="Supprimer">'+ICON_D+'</button></li>'});
+    if(o.plan){h+='<li class="orow plan"><button class="omain" type="button" data-act="rec-month" data-id="'+esc(o.plan)+'" data-m="'+esc(o.m)+'" title="Changer le montant">'+catIco(o.cat)+'<span class="otx"><b>'+esc(o.label)+'</b><small><span class="chip gr">prévu'+(o.own?' · ce mois-ci':'')+'</span> '+esc(meta.join(' · '))+'</small></span><span class="num">'+(o.amount?sgn(o.amount):'0 €')+B(o.id)+'</span></button></li>';return}
+    h+='<li class="orow"><button class="omain" type="button" data-act="op-edit" data-id="'+esc(o.id)+'" title="Modifier">'+catIco(o.cat)+'<span class="otx"><b>'+esc(o.label)+'</b><small>'+(o.date>today()?'<span class="chip plan">📌 prévue</span> ':'')+(o.rec?'<span class="chip rec">'+ICON_R+' auto</span> ':'')+esc(meta.join(' · '))+'</small>'+(o.note?'<small class="note">'+esc(o.note)+'</small>':'')+'</span><span class="num '+cls(o.amount)+'">'+sgn(o.amount)+B(o.id)+'</span></button><button class="ib" type="button" data-act="op-del" data-id="'+esc(o.id)+'" aria-label="Supprimer « '+esc(o.label)+' »" title="Supprimer">'+ICON_D+'</button></li>'});
   return h+'</ul>';
 }
 /* liste « à venir » : récurrentes (auto) et opérations notées à l'avance (prévues) */
@@ -762,6 +788,8 @@ const roHist=new ResizeObserver(()=>drawHist());roHist.observe($('#f-hist'));
 
 function rOps(){
   if(F.acc&&!S.accounts.some(a=>a.id===F.acc))F.acc='';if(F.cat&&!CM[F.cat])F.cat='';
+  const bt=balances(today());
+  $('#o-accs').innerHTML=S.accounts.length>1?[['','Tous les comptes',sumB(bt)],...S.accounts.map(a=>[a.id,a.name,bt[a.id]||0])].map(([id,n,v])=>'<button type="button" class="accchip'+(F.acc===id?' on':'')+'" data-act="o-acc" data-id="'+esc(id)+'" aria-pressed="'+(F.acc===id)+'"><span>'+esc(n)+'</span><b class="num '+cls(v)+'">'+eur(v)+'</b></button>').join(''):'';
   const cm=ym(today()),months=[...new Set([...S.ops.map(o=>ym(o.date)),...Array.from({length:13},(_,k)=>addM(cm,k))])].sort().reverse();
   $('#o-acc').innerHTML='<option value="">Tous les comptes</option>'+accOpts(F.acc);
   $('#o-cat').innerHTML='<option value="">Toutes les catégories</option>'+catOptsAll(F.cat);
@@ -771,13 +799,19 @@ function rOps(){
 }
 function rOpsList(){
   if(!S)return;const q=nl(F.q.trim());
-  const L=S.ops.filter(o=>(!F.acc||o.acc===F.acc)&&(!F.cat||o.cat===F.cat)&&(!F.m||ym(o.date)===F.m)&&(!q||nl(o.label+' '+(o.note||'')+' '+catName(o.cat)).includes(q)||fin(Math.abs(o.amount)).includes(F.q.trim()))).sort(byDateDesc);
+  const IX={};S.ops.forEach((o,i)=>{IX[o.id]=i});const D=dupPairs(),RD=recDups();
+  $('#o-dup').innerHTML=F.dup?'':(D.length||RD.length?'<div class="callout warn dupbox">⚠️ <span><b>'+(D.length?D.length+' doublon'+(D.length>1?'s':'')+' possible'+(D.length>1?'s':''):'')+(D.length&&RD.length?' et ':'')+(RD.length?RD.length+' récurrente'+(RD.length>1?'s':'')+' en double':'')+'</b> : même montant, même compte, à quelques jours d’écart.</span> '+(D.length?'<button class="btn sm" type="button" data-act="dup-show">Vérifier</button>':'<a class="btn sm" href="#recurrentes">Voir les récurrentes</a>')+'</div>':'');
+  if(F.dup){$('#o-tot').innerHTML='<button class="lnk" type="button" data-act="dup-hide">← Retour à toutes les opérations</button>';
+    $('#o-list').innerHTML=D.length?'<h2 style="margin-bottom:.3rem">Doublons possibles</h2><p class="hint" style="margin-top:0">Supprimez celle en trop (🗑), ou touchez « Ce n’est pas un doublon ».</p>'+D.map(p=>'<div class="duppair">'+opRows([p.a,p.b].sort(byDateDesc),true)+'<button class="lnk" type="button" data-act="notdup" data-id="'+esc(p.key)+'">Ce n’est pas un doublon</button></div>').join(''):empty('Plus aucun doublon possible 👍');return}
+  const L=S.ops.filter(o=>(!F.acc||o.acc===F.acc)&&(!F.cat||o.cat===F.cat)&&(!F.m||ym(o.date)===F.m)&&(!q||nl(o.label+' '+(o.note||'')+' '+catName(o.cat)).includes(q)||fin(Math.abs(o.amount)).includes(F.q.trim()))).sort((a,b)=>byDateDesc(a,b)||IX[b.id]-IX[a.id]);
   const t=today(),cur=ym(t),pm=F.m||cur,PL=!q&&pm>=cur?upcoming(t,lastDay(pm),true).filter(x=>ym(x.d)===pm&&(!F.acc||x.r.acc===F.acc||(x.r.type==='vir'&&x.r.to===F.acc))&&(!F.cat||(x.r.type==='vir'?'virement':x.r.cat)===F.cat)).map(x=>({id:'p-'+x.r.id+'-'+x.m,date:x.d,label:recLabel(x.r),amount:x.r.type==='rev'?x.a:x.r.type==='dep'?-x.a:(F.acc&&x.r.to===F.acc?x.a:-x.a),cat:x.r.type==='vir'?'virement':x.r.cat,acc:x.r.acc,plan:x.r.id,m:x.m,own:!!(x.r.over&&Object.prototype.hasOwnProperty.call(x.r.over,x.m))})):[];
   const plS=PL.reduce((a,o)=>a+(o.cat==='virement'&&!F.acc?0:o.amount),0);
   let inn=0,out=0;L.forEach(o=>{if(o.amount>=0)inn+=o.amount;else out-=o.amount});
   $('#o-tot').innerHTML='<span><b>'+L.length+'</b> opération'+(L.length>1?'s':'')+'</span><span>Entrées <b class="pos">'+sgn(inn)+'</b></span><span>Sorties <b class="neg">'+sgn(-out)+'</b></span><span>Différence <b class="'+cls(inn-out)+'">'+sgn(inn-out)+'</b></span>'+(PL.length?'<span class="gr">Encore prévu (récurrentes) : <b>'+sgn(plS)+'</b></span>':'')+(F.acc||F.cat||F.m||F.q?'<button class="lnk" type="button" data-act="filter" data-id="">Effacer les filtres</button>':'');
-  const LL=PL.length?[...PL,...L].sort(byDateDesc):L;
-  $('#o-list').innerHTML=LL.length?opRows(LL.slice(0,F.n+PL.length),true)+(PL.length?'<p class="hint">En gris : les récurrentes encore à venir. Touchez-en une pour changer son montant (ce mois-là ou tous les mois).</p>':'')+(L.length>F.n?'<button class="btn ghost loadmore" type="button" data-act="ops-more">Afficher plus ('+(L.length-F.n)+' restantes)</button>':''):empty(S.ops.length?'Aucune opération ne correspond à ces filtres.':'Aucune opération pour l’instant. Ajoutez-en une ou importez un relevé.');
+  const LL=PL.length?[...PL,...L].sort(byDateDesc):L,bal=F.acc?runBal(F.acc,lastDay(pm>cur?pm:cur)):null;
+  if(F.acc){const bt=balances(t)[F.acc]||0,be=bal?Object.entries(bal).length:0,endB=(()=>{let v=S.ops.filter(o=>o.acc===F.acc&&o.date<=lastDay(pm)).reduce((s2,o)=>s2+o.amount,(S.accounts.find(a=>a.id===F.acc)||{}).initial||0);upcoming(t,lastDay(pm)).forEach(x=>{if(x.r.type==='vir')v+=x.r.acc===F.acc?-x.a:x.r.to===F.acc?x.a:0;else if(x.r.acc===F.acc)v+=x.r.type==='dep'?-x.a:x.a});return r2(v)})();
+    $('#o-tot').insertAdjacentHTML('afterbegin','<span>Solde aujourd’hui <b class="'+cls(bt)+'">'+eur(bt)+'</b></span>'+(pm>=cur?'<span>Prévu fin '+MOIS[+pm.slice(5,7)-1]+' <b class="'+cls(endB)+'">'+eur(endB)+'</b></span>':''))}
+  $('#o-list').innerHTML=LL.length?opRows(LL.slice(0,F.n+PL.length),true,bal)+(PL.length?'<p class="hint">En gris : les récurrentes encore à venir. Touchez-en une pour changer son montant (ce mois-là ou tous les mois).</p>':'')+(L.length>F.n?'<button class="btn ghost loadmore" type="button" data-act="ops-more">Afficher toutes les opérations ('+(L.length-F.n)+' de plus)</button>':''):empty(S.ops.length?'Aucune opération ne correspond à ces filtres.':'Aucune opération pour l’instant. Ajoutez-en une ou importez un relevé.');
 }
 function rRec(){
   const R=recMonthly(),t=today();
@@ -787,6 +821,7 @@ function rRec(){
     let prog='';if(r.credit&&r.end){const c=creditInfo(r);prog='<div class="prog"><div class="bt"><i class="g" style="width:'+(c.tot?c.paid/c.tot*100:0).toFixed(1)+'%"></i></div><small>'+c.paid+' échéance'+(c.paid>1?'s':'')+' payée'+(c.paid>1?'s':'')+' sur '+c.tot+' · reste <b>'+eur(c.restAmt)+'</b> à rembourser · <a href="#credits">détails</a></small></div>'}
     const v=r.type==='rev'?r.amount:-r.amount;
     return '<div class="rrow'+(r.active&&!over?'':' off')+'">'+catIco(r.type==='vir'?'virement':r.cat)+'<div><span class="nm">'+esc(r.label||catName(r.cat))+'</span><small>'+esc(recDesc(r))+' · '+esc(r.type==='vir'?accName(r.acc)+' → '+accName(r.to):accName(r.acc)+' · '+catName(r.cat))+'</small><small>'+(!r.active?'En pause':over?'Terminée':'Prochaine : '+frD(nx[1])+(ramt(r,nx[0])!==r.amount?' ('+eur(ramt(r,nx[0]))+')':''))+'</small>'+ownList(r)+'</div><span class="num '+(r.type==='vir'?'':cls(v))+'">'+(r.type==='vir'?eur(r.amount):sgn(v))+'</span><span class="act"><button class="ib" type="button" data-act="rec-edit" data-id="'+esc(r.id)+'" aria-label="Modifier" title="Modifier">'+ICON_E+'</button><button class="ib" type="button" data-act="rec-del" data-id="'+esc(r.id)+'" aria-label="Supprimer" title="Supprimer">'+ICON_D+'</button></span>'+prog+'</div>'};
+  const RD=recDups();$('#rc-dup').innerHTML=RD.length?'<div class="callout warn dupbox">⚠️ <span><b>Récurrentes en double ?</b> '+RD.map(([a,b])=>recLine(a)+' et '+recLine(b)).join(' · ')+'. Supprimez celle en trop (🗑) pour ne pas compter deux fois la même dépense.</span></div>':'';
   $('#rc-list').innerHTML=S.recs.length?groups.map(([g,f])=>{const L=S.recs.filter(f);return L.length?'<h2 class="gh">'+g+'</h2>'+L.map(row).join(''):''}).join(''):empty('Aucune opération récurrente. Ajoutez votre salaire, votre loyer, vos abonnements et vos crédits avec le bouton « + Nouvelle opération récurrente ». Astuce : en créant une opération, cochez « Répéter automatiquement ».');
   $('#rc-up').innerHTML=evRows(recEvents(t,addDays(t,60)),14,'Aucune échéance prévue. Ajoutez vos opérations récurrentes (salaire, loyer, crédits…) avec le bouton « + Nouvelle récurrente ».');
 }
@@ -1014,6 +1049,9 @@ function opForm(id,preset){
   ()=>{
     const B=readBase();if(typeof B==='string')return B;const note=val('f-note').trim(),rep=!o&&checked('f-rep');let R=null;
     if(rep){R=readRep(ym(B.date),B.t);if(typeof R==='string')return R}
+    const again='Touchez « '+$('#mok').textContent+' » pour enregistrer quand même.';
+    if(!o&&rep){const w=recDupCheck('rf|'+B.t+'|'+B.acc+'|'+B.amt+'|'+B.date,{id:'',type:B.t,acc:B.acc,to:B.to||'',amount:B.amt,day:+B.date.slice(8),every:R.every,end:R.end,label:B.label||catName(B.cat)},again);if(w)return w}
+    else if(!o&&B.t!=='vir'){const w=dupCheck('of|'+B.acc+'|'+B.amt+'|'+B.date+'|'+B.t,{acc:B.acc,amount:B.t==='dep'?-B.amt:B.amt,date:B.date,label:B.label||catName(B.cat)},again);if(w)return w}
     commit(rep?'Opération récurrente créée':(o?'Opération modifiée':'Opération ajoutée'),()=>{
       if(rep){const r={id:uid(),label:B.label||(B.t==='vir'?'':catName(B.cat)),amount:B.amt,type:B.t,cat:B.t==='vir'?'virement':B.cat,acc:B.acc,to:B.t==='vir'?B.to:'',day:+B.date.slice(8),every:R.every,start:ym(B.date),end:R.end,credit:R.credit,done:'',active:true};S.recs.push(r);runRecurring();if(note){const g=S.ops.find(x=>x.id==='r-'+r.id+'-'+r.start||x.id==='r-'+r.id+'-'+r.start+'-a');if(g)g.note=note}return}
       if(o)removeOp(o.id);
@@ -1051,6 +1089,7 @@ function qaSave(){const q=qaRead();
   if(!q.cat)return 'Touchez une catégorie.';if(!okd(q.date))return 'Choisissez une date.';
   lsSet(PFX+'qa',JSON.stringify({t:q.t,acc:q.acc}));
   const x={id:uid(),date:q.date,label:q.label||catName(q.cat),amount:q.t==='dep'?-r2(q.amt):r2(q.amt),acc:q.acc,cat:q.cat};
+  {const w=dupCheck('qa|'+x.acc+'|'+x.amount+'|'+x.date,x,'Touchez « Ajouter » pour l’ajouter quand même.');if(w)return w}
   commit((q.t==='dep'?'Dépense':'Rentrée')+' ajoutée : '+eur(q.amt)+' · '+catName(q.cat),()=>{S.ops.push(x)});
 }
 function recForm(id,preset){
@@ -1063,6 +1102,7 @@ function recForm(id,preset){
     (r?'<label class="chk"><input type="checkbox" id="f-active"'+(r.active?' checked':'')+'> Active (décochez pour la mettre en pause)</label><p class="hint" style="margin:0">Les changements s’appliquent aux prochaines échéances ; les opérations déjà passées ne bougent pas.</p>':'<label class="chk" id="r-back" hidden><input type="checkbox" id="f-back"> Créer aussi les opérations des échéances déjà passées</label><p class="hint" id="h-back" style="margin:0" hidden>Laissez décoché si ces opérations sont déjà dans votre historique (saisies ou importées).</p>'),
   ()=>{
     const B=readBase(true);if(typeof B==='string')return B;const start=ym(B.date),R=readRep(start,B.t);if(typeof R==='string')return R;
+    if(!r){const w=recDupCheck('rf|'+B.t+'|'+B.acc+'|'+B.amt+'|'+B.date,{id:'',type:B.t,acc:B.acc,to:B.to||'',amount:B.amt,day:+B.date.slice(8),every:R.every,end:R.end,label:B.label||catName(B.cat)},'Touchez « '+$('#mok').textContent+' » pour la créer quand même.');if(w)return w}
     commit(r?'Opération récurrente modifiée':'Opération récurrente créée',()=>{
       const x={id:r?r.id:uid(),label:B.label||(B.t==='vir'?'':catName(B.cat)),amount:B.amt,type:B.t,cat:B.t==='vir'?'virement':B.cat,acc:B.acc,to:B.t==='vir'?B.to:'',day:+B.date.slice(8),every:R.every,start,end:R.end,credit:R.credit,done:r?r.done:'',active:r?checked('f-active'):true};if(R.credit&&R.capital>0)x.capital=R.capital;
       if(r&&start<r.start){const P=occs(x,x.start,today()).filter(([m])=>m<r.start);if(P.length){const lm=P[P.length-1][0];if(!x.done||lm>x.done)x.done=lm}}
@@ -1156,7 +1196,10 @@ const A={
   'qa-more':()=>{const q=qaRead();closeModal();opForm(null,{t:q.t,amt:q.amt>0?fin(q.amt):'',cat:q.cat,label:q.label,date:q.date,acc:q.acc})},'op-edit':id=>opForm(id),'op-del':id=>{if(!$('#modal').hidden)closeModal();commit('Opération supprimée',()=>removeOp(id))},
   'theme':()=>{if(window.UI)UI.set({theme:UI.dark()?'light':'dark'})},
   'more':()=>setMore(!!$('#more')?.hidden),
-  'ops-more':()=>{F.n+=100;rOpsList()},
+  'ops-more':()=>{F.n=1e9;rOpsList()},
+  'o-acc':id=>{F.acc=id||'';F.dup=false;rOps()},
+  'dup-show':()=>{F.dup=true;rOpsList();window.scrollTo(0,0)},'dup-hide':()=>{F.dup=false;rOps()},
+  'notdup':key=>commit('C’est noté : ce n’est pas un doublon',()=>{S.prefs.notDup=[...(S.prefs.notDup||[]),key].slice(-500)}),
   'acc-fc':id=>accFcForm(id),
   'op-plan':id=>{if(!$('#modal').hidden)closeModal();opForm(null,{acc:id||'',future:true})},
   'hacc':id=>{HACC=id||null;rHist()},
