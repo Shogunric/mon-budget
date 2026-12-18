@@ -3,7 +3,7 @@
 'use strict';
 {
 const LIBRE=document.documentElement.getAttribute('data-mode')==='libre',APPN=LIBRE?'Mon budget':'Mes comptes',PFX=LIBRE?'mb-':'mc-';
-const APPV=LIBRE?'2.2.0':'1.8.0';
+const APPV=LIBRE?'2.2.1':'1.8.1';
 /* ================= outils ================= */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1279,6 +1279,8 @@ let lastDay_=today();
 function tick(){if(!S)return;const t=today(),changed=t!==lastDay_;if(changed){lastDay_=t;BM=ym(t)}if(runRecurring()){save();toast('Nouvelles opérations récurrentes ajoutées');refocus(render)}else if(changed)refocus(render)}
 setInterval(tick,30*60*1000);
 addEventListener('pagehide',()=>{if(pendingSave){clearTimeout(pendingSave);pendingSave=null;flush()}});
+/* bandeau « Mettre à jour » (ui.js) : enregistrer avant de recharger */
+addEventListener('ui-avant-maj',()=>{if(pendingSave){clearTimeout(pendingSave);pendingSave=null;flush()}});
 
 /* ================= démarrage ================= */
 /* ---- mode libre (Mon budget) : pas de coffre, données en clair sur l'appareil ---- */
@@ -1332,7 +1334,7 @@ async function bootLibre(){
 async function boot(){
   if(LIBRE){if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});return bootLibre()}
   if(!window.crypto||!crypto.subtle){showGate(head('Navigateur non compatible','Ouvrez cette appli dans Chrome, Edge ou Firefox récent, depuis son adresse https.'));return}
-  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Nouvelle version prête : elle s’appliquera à la prochaine ouverture.')})})}).catch(()=>{})}
+  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})/* nouvelle version : bandeau « Mettre à jour » (ui.js) */}
   PAIR=readPair();if(location.hash.startsWith('#lien='))history.replaceState(null,'',location.pathname+location.search);
   const v=await Store.get('vault');
   if(validVault(v)){V=v;gLogin()}else if(PAIR)gPair();else gWelcome();
